@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>51e LVK (2027) Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">51e LVK (2027) Dashboard</h1>
+        <p class="text-sm text-white/90">60 halvefinalisten • Inclusief vervanger #52 Timo &amp; Dave (Nieuwstadt)</p>
+      </div>
+      <div class="flex flex-wrap gap-2 text-xs font-medium">
+        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 1: 8 jan</span>
+        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 2: 15 jan</span>
+        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 3: 22 jan</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
+      <button onclick="showTab('overview')" id="tab-overview" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Overzicht &amp; Halve Finales</button>
+      <button onclick="showTab('streams')" id="tab-streams" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Streams Tracker</button>
+      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen &amp; CSV-import</button>
+      <button onclick="showTab('regions')" id="tab-regions" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- OVERVIEW -->
+    <section id="panel-overview" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
+        <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select id="filterHF" onchange="renderOverview()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="all">Alle halve finales</option>
+          <option value="1">Halve finale 1</option>
+          <option value="2">Halve finale 2</option>
+          <option value="3">Halve finale 3</option>
+        </select>
+        <select id="filterRegion" onchange="renderOverview()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="all">Alle regio's</option>
+          <option value="Noord-Limburg">Noord-Limburg</option>
+          <option value="Midden-Limburg">Midden-Limburg</option>
+          <option value="Zuid-Limburg">Zuid-Limburg</option>
+        </select>
+      </div>
+      <div id="overviewList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- STREAMS -->
+    <section id="panel-streams" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Streams &amp; Views Tracker</h2>
+            <p class="text-xs text-slate-500">YouTube-views en Spotify-streams (MyStreamCount) worden afzonderlijk weergegeven vanwege verschillende telregels.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="metricSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="total">Totaal (YT + Spotify)</option>
+              <option value="youtube">Alleen YouTube-views</option>
+              <option value="spotify">Alleen Spotify-streams</option>
+            </select>
+            <select id="presetSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="all">Alle 60</option>
+              <option value="1">Halve finale 1</option>
+              <option value="2">Halve finale 2</option>
+              <option value="3">Halve finale 3</option>
+            </select>
+          </div>
+        </div>
+        <div class="h-[460px]"><canvas id="streamsChart"></canvas></div>
+        <p id="streamsEmptyNote" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 hidden">Nog geen snapshot-data geladen. Voeg YouTube API-data toe via GitHub Actions of importeer een Spotify CSV onder <strong>Bronnen &amp; CSV-import</strong>.</p>
+      </div>
+    </section>
+
+    <!-- SOURCES -->
+    <section id="panel-sources" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <h2 class="text-lg font-bold">Spotify CSV-merge &amp; snapshots.json exporteren</h2>
+        <p class="text-sm text-slate-600">Plak regels in het formaat <code>date,number,spotify</code> (bijv. <code>2026-12-24,52,8500</code>). Bestaande YouTube-cijfers op dezelfde datum blijven behouden.</p>
+        <textarea id="csvInput" rows="5" placeholder="2026-12-24,22,14200&#10;2026-12-24,52,8500" class="w-full border border-slate-300 rounded-lg p-3 text-sm font-mono"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="mergeCsv()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">CSV samenvoegen</button>
+          <button onclick="downloadSnapshots()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">Download snapshots.json</button>
+        </div>
+        <p id="csvStatus" class="text-sm text-slate-700"></p>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <h3 class="font-bold mb-3">Overzicht bronnen &amp; MyStreamCount-links</h3>
+        <table class="w-full text-sm text-left">
+          <thead class="border-b text-slate-500">
+            <tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Artiest</th><th class="py-2 pr-3">Titel</th><th class="py-2 pr-3">YouTube ID</th><th class="py-2">MyStreamCount</th></tr>
+          </thead>
+          <tbody id="sourcesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REGIONS -->
+    <section id="panel-regions" class="hidden space-y-4">
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
+          <div class="text-3xl font-bold text-red-700" id="stat-noord">0</div>
+          <div class="text-sm text-slate-600 mt-1">Noord-Limburg</div>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
+          <div class="text-3xl font-bold text-yellow-600" id="stat-midden">0</div>
+          <div class="text-sm text-slate-600 mt-1">Midden-Limburg</div>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
+          <div class="text-3xl font-bold text-green-700" id="stat-zuid">0</div>
+          <div class="text-sm text-slate-600 mt-1">Zuid-Limburg</div>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 max-w-xl mx-auto">
+        <canvas id="regionChart"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let artists = [];
+    let snapshots = [];
+    let streamsChart = null;
+    let regionChart = null;
+
+    const palette = (idx) => `hsl(${(idx * 137.508) % 360}, 70%, 45%)`;
+
+    async function loadData() {
+      try {
+        const resA = await fetch('./data/artists.json');
+        if (resA.ok) artists = await resA.json();
+      } catch (e) {}
+      try {
+        const resS = await fetch('./data/snapshots.json');
+        if (resS.ok) snapshots = await resS.json();
+      } catch (e) {}
+      const localS = localStorage.getItem('lvk2027_snapshots');
+      if (localS) {
+        try {
+          const parsed = JSON.parse(localS);
+          if (Array.isArray(parsed) && parsed.length >= snapshots.length) snapshots = parsed;
+        } catch (e) {}
+      }
+      renderOverview();
+      renderSources();
+      renderRegions();
+      renderStreamsChart();
+    }
+
+    function showTab(name) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('panel-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-red-700', 'text-white');
+        b.classList.add('text-slate-700');
+      });
+      const active = document.getElementById('tab-' + name);
+      active.classList.add('bg-red-700', 'text-white');
+      active.classList.remove('text-slate-700');
+      if (name === 'streams') renderStreamsChart();
+      if (name === 'regions') renderRegions();
+    }
+
+    function renderOverview() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const hf = document.getElementById('filterHF').value;
+      const reg = document.getElementById('filterRegion').value;
+      const filtered = artists.filter(a => {
+        const matchQ = (a.artist + ' ' + a.title + ' ' + a.city).toLowerCase().includes(q);
+        const matchHF = hf === 'all' || String(a.semiFinal) === hf;
+        const matchR = reg === 'all' || a.region === reg;
+        return matchQ && matchHF && matchR;
+      });
+      document.getElementById('overviewList').innerHTML = filtered.map(a => `
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-2">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+              ${a.replacedArtist ? '<span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+            </div>
+            <h3 class="font-bold text-slate-900">${a.artist}</h3>
+            <p class="text-sm text-slate-700">${a.title}</p>
+            <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
+            ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2 mt-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSources() {
+      document.getElementById('sourcesTable').innerHTML = artists.map(a => `
+        <tr class="border-b border-slate-100">
+          <td class="py-2 pr-3 font-medium">${a.number}</td>
+          <td class="py-2 pr-3">${a.artist}</td>
+          <td class="py-2 pr-3 text-slate-600">${a.title}</td>
+          <td class="py-2 pr-3 font-mono text-xs">${a.youtubeVideoId || '-'}</td>
+          <td class="py-2">${a.myStreamCountUrl ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-700 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Nog niet ingevuld</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function mergeCsv() {
+      const lines = document.getElementById('csvInput').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let count = 0;
+      for (const line of lines) {
+        const [date, numStr, spStr] = line.split(',').map(s => s.trim());
+        const number = Number(numStr);
+        const spotify = Number(spStr);
+        if (!date || !number || Number.isNaN(spotify)) continue;
+        const idx = snapshots.findIndex(s => s.date === date && s.number === number);
+        if (idx >= 0) {
+          snapshots[idx].spotify = spotify;
+        } else {
+          snapshots.push({ date, number, youtube: null, spotify });
+        }
+        count++;
+      }
+      localStorage.setItem('lvk2027_snapshots', JSON.stringify(snapshots));
+      document.getElementById('csvStatus').textContent = `${count} regel(s) samengevoegd. Klik op "Download snapshots.json" om het bestand voor GitHub op te slaan.`;
+      renderStreamsChart();
+    }
+
+    function downloadSnapshots() {
+      const blob = new Blob([JSON.stringify(snapshots, null, 2) + '\n'], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'snapshots.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderStreamsChart() {
+      const metric = document.getElementById('metricSelect').value;
+      const preset = document.getElementById('presetSelect').value;
+      const dates = [...new Set(snapshots.map(s => s.date))].sort();
+      const note = document.getElementById('streamsEmptyNote');
+      if (dates.length === 0) {
+        note.classList.remove('hidden');
+      } else {
+        note.classList.add('hidden');
+      }
+      const selected = artists.filter(a => preset === 'all' || String(a.semiFinal) === preset);
+      const datasets = selected.map((a, idx) => {
+        const data = dates.map(d => {
+          const row = snapshots.find(s => s.date === d && s.number === a.number);
+          if (!row) return null;
+          if (metric === 'youtube') return row.youtube ?? null;
+          if (metric === 'spotify') return row.spotify ?? null;
+          const yt = row.youtube ?? 0;
+          const sp = row.spotify ?? 0;
+          return (row.youtube === null && row.spotify === null) ? null : yt + sp;
+        });
+        return {
+          label: `#${a.number} ${a.artist}`,
+          data,
+          borderColor: palette(idx),
+          backgroundColor: palette(idx),
+          spanGaps: true,
+          tension: 0.25,
+          borderWidth: 2,
+          pointRadius: 2
+        };
+      });
+      if (streamsChart) streamsChart.destroy();
+      streamsChart = new Chart(document.getElementById('streamsChart'), {
+        type: 'line',
+        data: { labels: dates, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          interaction: { mode: 'nearest', intersect: false }
+        }
+      });
+    }
+
+    function renderRegions() {
+      const counts = { 'Noord-Limburg': 0, 'Midden-Limburg': 0, 'Zuid-Limburg': 0 };
+      artists.forEach(a => { if (counts[a.region] !== undefined) counts[a.region]++; });
+      document.getElementById('stat-noord').textContent = counts['Noord-Limburg'];
+      document.getElementById('stat-midden').textContent = counts['Midden-Limburg'];
+      document.getElementById('stat-zuid').textContent = counts['Zuid-Limburg'];
+      if (regionChart) regionChart.destroy();
+      regionChart = new Chart(document.getElementById('regionChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(counts),
+          datasets: [{ data: Object.values(counts), backgroundColor: ['#b91c1c', '#ca8a04', '#15803d'] }]
+        }
+      });
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
