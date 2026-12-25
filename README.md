@@ -42,3 +42,7 @@ De laatste ophaling is op 30 januari 2027 (`LAST_DAY` in `.github/workflows/fetc
 ## Installeren als app
 
 De website kan als app op het beginscherm worden gezet. `manifest.webmanifest` bevat naam, kleuren en iconen; `sw.js` bewaart de laatst geladen pagina's en cijfers voor gebruik zonder internet. Met internet krijgt de bezoeker altijd de nieuwste versie.
+
+## Feestmodus
+
+Van een uur voor tot zes uur na de start van elke halve finale en de finale verandert de kop in een podium. Na de finale: zet bij de winnaar in `data/artists.json` de regel `"winner": true,` onder `"finalist"`. Dan verschijnt de winnaar in de kop, met confetti in de kleuren van het hoesje. Vooraf bekijken kan met `?voorbeeld=hf1`, `hf2`, `hf3`, `finale` of `winnaar` achter het adres.

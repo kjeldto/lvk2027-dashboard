@@ -41,16 +41,17 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=02eee331" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=7eae5f89" />
+  <script src="assets/app.js?v=33744c07" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=d06f3697" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
   <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none" aria-hidden="true">
     <div id="backdrop" class="absolute -inset-1/4 -rotate-6 text-justify text-2xl leading-relaxed font-extrabold uppercase text-slate-900 opacity-[0.06] dark:opacity-[0.07]"><div></div></div>
   </div>
-  <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
+  <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text relative">
+    <div id="stage" aria-hidden="true"></div>
+    <div class="relative max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
         <p class="text-xs min-[385px]:text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
@@ -93,6 +94,7 @@
         </div>
       </div>
     </div>
+    <div id="partyLine" role="status" class="hidden relative max-w-7xl mx-auto px-4 pb-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm sm:text-base text-center"></div>
   </header>
 
   <p id="offline" role="status" class="hidden bg-amber-100 text-amber-900 text-center text-sm font-medium px-4 py-1.5">Geen internet. Je ziet de laatst bewaarde stand.</p>
