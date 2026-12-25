@@ -1,56 +1,80 @@
+// Haalt één keer per dag de YouTube-weergaven op via de officiële YouTube Data API v3.
 import fs from "node:fs";
-import path from "node:path";
+
+const ARTISTS = "data/artists.json";
+const SNAPSHOTS = "data/snapshots.json";
 
 const apiKey = process.env.YOUTUBE_API_KEY;
 if (!apiKey) {
-  console.error("YOUTUBE_API_KEY ontbreekt.");
+  console.error("YOUTUBE_API_KEY ontbreekt. Voeg dit secret toe onder Settings -> Secrets and variables -> Actions.");
   process.exit(1);
 }
 
-const artistsPath = path.resolve("data/artists.json");
-const snapshotsPath = path.resolve("data/snapshots.json");
+const artists = JSON.parse(fs.readFileSync(ARTISTS, "utf8"));
+const snapshots = JSON.parse(fs.readFileSync(SNAPSHOTS, "utf8"));
+const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date());
 
-const artists = JSON.parse(fs.readFileSync(artistsPath, "utf8"));
-const snapshots = JSON.parse(fs.readFileSync(snapshotsPath, "utf8"));
+// Een los video-ID mag, maar een hele YouTube-link werkt ook.
+function videoId(artist) {
+  const value = (artist.youtubeVideoId ?? "").trim();
+  if (/^[\w-]{11}$/.test(value)) return value;
+  return /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/)([\w-]{11})(?![\w-])/.exec(value)?.[1] ?? null;
+}
 
-const ids = [...new Set(artists.map((a) => a.youtubeVideoId).filter(Boolean))];
-const viewMap = new Map();
+const ids = [...new Set(artists.map(videoId).filter(Boolean))];
+const views = new Map();
+const failedIds = new Set();
+let apiError = null;
 
 for (let i = 0; i < ids.length; i += 50) {
   const chunk = ids.slice(i, i + 50);
-  const url = `https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${encodeURIComponent(chunk.join(","))}&key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`YouTube API fout: ${res.status} ${res.statusText}`);
-  }
-  const data = await res.json();
-  for (const item of data.items ?? []) {
-    viewMap.set(item.id, Number(item.statistics?.viewCount ?? 0));
-  }
-}
-
-const today = new Date().toISOString().slice(0, 10);
-
-for (const artist of artists) {
-  if (!artist.youtubeVideoId) continue;
-  const youtubeViews = viewMap.get(artist.youtubeVideoId) ?? null;
-  if (youtubeViews === null) continue;
-
-  const existingIndex = snapshots.findIndex(
-    (s) => s.date === today && s.number === artist.number
-  );
-
-  if (existingIndex >= 0) {
-    snapshots[existingIndex].youtube = youtubeViews;
-  } else {
-    snapshots.push({
-      date: today,
-      number: artist.number,
-      youtube: youtubeViews,
-      spotify: null
+  try {
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${chunk.join(",")}`, {
+      headers: { "X-Goog-Api-Key": apiKey },
+      signal: AbortSignal.timeout(30_000)
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`${res.status} ${data.error?.message ?? res.statusText}`);
+    for (const item of data.items ?? []) {
+      const count = item.statistics?.viewCount;
+      if (count !== undefined) views.set(item.id, Number(count));
+    }
+  } catch (error) {
+    apiError = error.message;
+    chunk.forEach((id) => failedIds.add(id));
   }
 }
 
-fs.writeFileSync(snapshotsPath, `${JSON.stringify(snapshots, null, 2)}\n`, "utf8");
-console.log(`Opgeslagen voor ${today}: ${viewMap.size} video's verwerkt.`);
+const unavailable = [];
+const notFound = [];
+let saved = 0;
+for (const artist of artists) {
+  const id = videoId(artist);
+  const label = `#${artist.number} ${artist.artist}`;
+  if (!id) {
+    unavailable.push(label);
+    continue;
+  }
+  if (!views.has(id)) {
+    if (!failedIds.has(id)) notFound.push(`${label} (${id})`);
+    continue;
+  }
+  const row = snapshots.find((s) => s.date === today && s.number === artist.number);
+  if (row) row.youtube = views.get(id);
+  else snapshots.push({ date: today, number: artist.number, youtube: views.get(id), spotify: null });
+  saved++;
+}
+
+if (saved) {
+  snapshots.sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+  fs.writeFileSync(SNAPSHOTS, `${JSON.stringify(snapshots, null, 2)}\n`, "utf8");
+}
+
+console.log(`YouTube ${today}: ${saved} nummers opgeslagen.`);
+if (unavailable.length) console.log(`Geen video ingevuld: ${unavailable.join(", ")}.`);
+if (notFound.length) console.log(`::warning::Video niet gevonden of zonder teller: ${notFound.join(", ")}.`);
+if (apiError) console.error(`YouTube API-fout: ${apiError}`);
+if (apiError || saved === 0) {
+  if (!apiError) console.error("Geen enkele video gevonden.");
+  process.exitCode = 1;
+}

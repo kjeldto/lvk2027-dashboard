@@ -24,16 +24,59 @@
 
   <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
     <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
-      <button onclick="showTab('overview')" id="tab-overview" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Overzicht &amp; Halve Finales</button>
-      <button onclick="showTab('streams')" id="tab-streams" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Streams Tracker</button>
-      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen &amp; CSV-import</button>
-      <button onclick="showTab('regions')" id="tab-regions" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
+      <button onclick="showTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
+      <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
+      <button onclick="showTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Verloop</button>
+      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen &amp; CSV-import</button>
+      <button onclick="showTab('regions')" id="tab-regions" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
     </div>
   </nav>
 
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- STANDINGS -->
+    <section id="panel-standings" class="space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div>
+          <h2 id="standingsTitle" class="text-lg font-bold">Tussenstand</h2>
+          <p id="standingsUpdated" class="text-sm text-slate-600"></p>
+        </div>
+        <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
+        <div class="flex flex-wrap gap-2">
+          <input id="standingsSearch" type="text" aria-label="Zoeken" placeholder="Zoek op artiest, titel of plaats..." oninput="renderStandings()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="all">Alle 60</option>
+            <option value="1">Halve finale 1</option>
+            <option value="2">Halve finale 2</option>
+            <option value="3">Halve finale 3</option>
+          </select>
+          <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <option value="total">Stand op totaal</option>
+            <option value="youtube">Stand op YouTube</option>
+            <option value="spotify">Stand op Spotify</option>
+            <option value="youtubeGrowth">Groei YouTube</option>
+            <option value="spotifyGrowth">Groei Spotify</option>
+          </select>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="border-b border-slate-200 text-slate-600 text-left">
+            <tr>
+              <th class="py-2 pl-3 pr-2 w-14">Plaats</th>
+              <th class="py-2 pr-3">Artiest</th>
+              <th class="py-2 pr-3 text-right hidden sm:table-cell">YouTube</th>
+              <th class="py-2 pr-3 text-right hidden sm:table-cell">Spotify</th>
+              <th class="py-2 pr-3 text-right">Totaal</th>
+            </tr>
+          </thead>
+          <tbody id="standingsBody"></tbody>
+        </table>
+      </div>
+      <p class="text-xs text-slate-600">Dit is een stand op basis van YouTube-weergaven en Spotify-streams, geen officiële LVK-uitslag. Groei is het verschil met de vorige meting van dezelfde bron. Pijltjes tonen de verandering in plaats sinds de vorige YouTube-meting.</p>
+    </section>
+
     <!-- OVERVIEW -->
-    <section id="panel-overview" class="space-y-4">
+    <section id="panel-overview" class="hidden space-y-4">
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
         <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
         <select id="filterHF" onchange="renderOverview()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -57,25 +100,24 @@
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold">Streams &amp; Views Tracker</h2>
-            <p class="text-xs text-slate-500">YouTube-views en Spotify-streams (MyStreamCount) worden afzonderlijk weergegeven vanwege verschillende telregels.</p>
+            <h2 class="text-lg font-bold">Verloop per dag</h2>
+            <p class="text-xs text-slate-500">Het totaal verschijnt pas als van een nummer alle beschikbare bronnen bekend zijn.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="metricSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
-              <option value="total">Totaal (YT + Spotify)</option>
-              <option value="youtube">Alleen YouTube-views</option>
-              <option value="spotify">Alleen Spotify-streams</option>
+              <option value="youtube">YouTube-weergaven</option>
+              <option value="spotify">Spotify-streams</option>
+              <option value="total">Totaal</option>
             </select>
             <select id="presetSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
-              <option value="all">Alle 60</option>
-              <option value="1">Halve finale 1</option>
-              <option value="2">Halve finale 2</option>
-              <option value="3">Halve finale 3</option>
+              <option value="top">Top 10</option>
+              <option value="own">Zelf kiezen</option>
             </select>
           </div>
         </div>
+        <div id="chartPicker" class="hidden max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-1 text-sm"></div>
         <div class="h-[460px]"><canvas id="streamsChart"></canvas></div>
-        <p id="streamsEmptyNote" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 hidden">Nog geen snapshot-data geladen. Voeg YouTube API-data toe via GitHub Actions of importeer een Spotify CSV onder <strong>Bronnen &amp; CSV-import</strong>.</p>
+        <p id="streamsEmptyNote" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 hidden">Voor deze keuze zijn nog geen cijfers.</p>
       </div>
     </section>
 
@@ -130,7 +172,12 @@
     let streamsChart = null;
     let regionChart = null;
 
-    const palette = (idx) => `hsl(${(idx * 137.508) % 360}, 70%, 45%)`;
+    // Acht goed te onderscheiden kleuren; daarna dezelfde kleuren met een streeplijn.
+    const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+    const DASHES = [[], [7, 4], [2, 3]];
+    const MAX_LINES = COLORS.length * DASHES.length;
+    const STALE_DAYS = 7;
+    let chosen = new Set();
 
     async function loadData() {
       try {
@@ -141,16 +188,173 @@
         const resS = await fetch('./data/snapshots.json');
         if (resS.ok) snapshots = await resS.json();
       } catch (e) {}
-      const localS = localStorage.getItem('lvk2027_snapshots');
-      if (localS) {
-        try {
-          const parsed = JSON.parse(localS);
-          if (Array.isArray(parsed) && parsed.length >= snapshots.length) snapshots = parsed;
-        } catch (e) {}
+      // Zelf ingevoerde Spotify-cijfers vullen alleen aan; cijfers van de server gaan voor.
+      try {
+        for (const row of JSON.parse(localStorage.getItem('lvk2027_snapshots')) || []) {
+          if (!Number.isFinite(row.spotify)) continue;
+          const existing = snapshots.find(s => s.date === row.date && s.number === row.number);
+          if (!existing) snapshots.push({ date: row.date, number: row.number, youtube: null, spotify: row.spotify });
+          else if (!Number.isFinite(existing.spotify)) existing.spotify = row.spotify;
+        }
+      } catch (e) {}
+      if (finalistsKnown()) {
+        const group = document.getElementById('standingsGroup');
+        group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
+        group.value = 'finalists';
       }
+      renderStandings();
+      renderChartPicker();
       renderOverview();
       renderSources();
       renderRegions();
+      renderStreamsChart();
+    }
+
+    const formatDate = d => d.split('-').reverse().join('-');
+    const formatCount = n => n.toLocaleString('nl-NL');
+    const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    const finalistsKnown = () => artists.filter(a => a.finalist === true).length === 20;
+
+    const available = (a, source) =>
+      source === 'youtube' ? !!a.youtubeVideoId && a.youtubeVideoId !== '-' : (a.spotifyUrl || '').startsWith('https://');
+
+    // Alle echte metingen van een nummer bij één bron, oudste eerst.
+    const readings = (a, source) => snapshots
+      .filter(s => s.number === a.number && Number.isFinite(s[source]))
+      .map(s => ({ date: s.date, value: s[source] }))
+      .sort((x, y) => x.date.localeCompare(y.date));
+
+    function standing(a) {
+      const result = { artist: a };
+      for (const source of ['youtube', 'spotify']) {
+        const list = available(a, source) ? readings(a, source) : [];
+        const last = list.at(-1);
+        const previous = list.at(-2);
+        result[source] = {
+          available: available(a, source), list, last,
+          growth: last && previous ? last.value - previous.value : null, previous
+        };
+      }
+      const { youtube, spotify } = result;
+      const known = [youtube, spotify].filter(s => s.last);
+      result.total = known.length ? known.reduce((sum, s) => sum + s.last.value, 0) : null;
+      result.provisional = [youtube, spotify].some(s => s.available && !s.last) ||
+        !!(youtube.last && spotify.last && spotify.last.date < youtube.last.date);
+      return result;
+    }
+
+    // Stand op een eerdere dag. Was een bron toen nog onbekend, dan telt de eerste bekende
+    // meting, zodat een nieuw opgehaald cijfer geen schijnbare sprong veroorzaakt.
+    function valueOn(row, metric, date) {
+      const at = source => {
+        const list = row[source].list;
+        return (list.filter(r => r.date <= date).at(-1) || list[0])?.value ?? null;
+      };
+      if (metric !== 'total') return at(metric);
+      const values = [at('youtube'), at('spotify')].filter(v => v !== null);
+      return values.length ? values.reduce((x, y) => x + y, 0) : null;
+    }
+
+    const currentValue = (row, metric) =>
+      metric === 'total' ? row.total :
+      metric.endsWith('Growth') ? row[metric.replace('Growth', '')].growth :
+      row[metric].last?.value ?? null;
+
+    function ranks(rows, value) {
+      const values = rows.map(value).filter(v => v !== null);
+      return new Map(rows.map(row => {
+        const v = value(row);
+        return [row.artist.number, v === null ? null : 1 + values.filter(x => x > v).length];
+      }));
+    }
+
+    function sourceCell(source, data, compact) {
+      const name = compact ? `${source === 'youtube' ? 'YouTube' : 'Spotify'}: ` : '';
+      if (!data.available) return `<span class="text-slate-500">${name}niet beschikbaar</span>`;
+      if (!data.last) return `<span class="text-slate-500">${name}nog niet opgehaald</span>`;
+      // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
+      const count = source === 'spotify' && data.last.value === 0 ? '&lt; 1.000' : formatCount(data.last.value);
+      const age = (Date.parse(today()) - Date.parse(data.last.date)) / 86400000;
+      const growth = data.growth === null ? '' :
+        `<span class="${data.growth > 0 ? 'text-green-800' : 'text-slate-500'}" title="Sinds ${formatDate(data.previous.date)}">${data.growth > 0 ? '+' : ''}${formatCount(data.growth)}</span>`;
+      const date = `<span class="${age > STALE_DAYS ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${age > STALE_DAYS ? 'oud: ' : ''}${formatDate(data.last.date).slice(0, 5)}</span>`;
+      const details = [growth, source === 'spotify' || age > STALE_DAYS ? date : ''].filter(Boolean).join(' · ');
+      return compact
+        ? `<span class="text-slate-700">${name}${count}</span>${details ? ` <span>(${details})</span>` : ''}`
+        : `<div class="font-medium">${count}</div><div class="text-xs">${details}</div>`;
+    }
+
+    function renderStandings() {
+      const group = document.getElementById('standingsGroup').value;
+      const metric = document.getElementById('standingsSort').value;
+      const q = document.getElementById('standingsSearch').value.toLowerCase();
+      const rows = artists
+        .filter(a => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group))
+        .map(standing);
+
+      const youtubeDates = [...new Set(rows.flatMap(r => r.youtube.list.map(x => x.date)))].sort();
+      const previousDate = youtubeDates.at(-2);
+      const now = ranks(rows, r => currentValue(r, metric));
+      const before = previousDate && !metric.endsWith('Growth') ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
+
+      const lastDate = source => rows.map(r => r[source].last?.date).filter(Boolean).sort().at(-1);
+      const describe = (label, date) => `${label}: ${date ? 'bijgewerkt op ' + formatDate(date) : 'nog geen cijfers'}`;
+      document.getElementById('standingsTitle').textContent =
+        group === 'finalists' ? 'Tussenstand van de 20 finalisten' :
+        group === 'all' ? 'Tussenstand van de 60 halvefinalisten' : `Tussenstand halve finale ${group}`;
+      document.getElementById('standingsUpdated').textContent =
+        `${describe('YouTube', lastDate('youtube'))} · ${describe('Spotify', lastDate('spotify'))}`;
+
+      const onSpotify = rows.filter(r => r.spotify.available);
+      const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
+      const note = document.getElementById('standingsNote');
+      note.classList.toggle('hidden', spotifyKnown === onSpotify.length);
+      note.textContent = `Spotify is nu bekend voor ${spotifyKnown} van de ${onSpotify.length} nummers en komt er stap voor stap bij. Tot die tijd telt bij de andere nummers alleen YouTube mee. Kies "Stand op YouTube" voor een eerlijke vergelijking.`;
+
+      const visible = rows
+        .filter(r => `${r.artist.artist} ${r.artist.title} ${r.artist.city}`.toLowerCase().includes(q))
+        .sort((x, y) => (now.get(x.artist.number) ?? Infinity) - (now.get(y.artist.number) ?? Infinity) || x.artist.number - y.artist.number);
+
+      document.getElementById('standingsBody').innerHTML = visible.map(r => {
+        const a = r.artist;
+        const rank = now.get(a.number);
+        const old = before?.get(a.number);
+        const moved = rank && old ? old - rank : 0;
+        const arrow = moved > 0 ? `<span class="text-green-800" title="Gestegen">▲${moved}</span>` :
+          moved < 0 ? `<span class="text-red-700" title="Gedaald">▼${-moved}</span>` : '';
+        return `
+          <tr class="border-b border-slate-100 align-top">
+            <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
+            <td class="py-2.5 pr-3">
+              <div class="font-semibold">${a.artist}</div>
+              <div class="text-slate-600">${a.title}</div>
+              <div class="sm:hidden text-xs mt-1 space-y-0.5">
+                <div>${sourceCell('youtube', r.youtube, true)}</div>
+                <div>${sourceCell('spotify', r.spotify, true)}</div>
+              </div>
+            </td>
+            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
+            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
+            <td class="py-2.5 pr-3 text-right tabular-nums">
+              <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
+              ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
+            </td>
+          </tr>`;
+      }).join('') || '<tr><td colspan="5" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+    }
+
+    function renderChartPicker() {
+      document.getElementById('chartPicker').innerHTML = artists.map(a => `
+        <label class="flex gap-2"><input type="checkbox" value="${a.number}" onchange="toggleChosen(this)" /> <span>${a.artist} – ${a.title}</span></label>`).join('');
+    }
+
+    function toggleChosen(box) {
+      if (box.checked && chosen.size >= MAX_LINES) {
+        box.checked = false;
+        return;
+      }
+      if (box.checked) chosen.add(Number(box.value));
+      else chosen.delete(Number(box.value));
       renderStreamsChart();
     }
 
@@ -159,11 +363,11 @@
       document.getElementById('panel-' + name).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.classList.remove('bg-red-700', 'text-white');
-        b.classList.add('text-slate-700');
+        b.classList.add('text-slate-700', 'hover:bg-slate-100');
       });
       const active = document.getElementById('tab-' + name);
       active.classList.add('bg-red-700', 'text-white');
-      active.classList.remove('text-slate-700');
+      active.classList.remove('text-slate-700', 'hover:bg-slate-100');
       if (name === 'streams') renderStreamsChart();
       if (name === 'regions') renderRegions();
     }
@@ -235,7 +439,9 @@
         count++;
       }
       localStorage.setItem('lvk2027_snapshots', JSON.stringify(snapshots));
-      document.getElementById('csvStatus').textContent = `${count} regel(s) samengevoegd. Klik op "Download snapshots.json" om het bestand voor GitHub op te slaan.`;
+      document.getElementById('csvStatus').textContent = `${count} regel(s) samengevoegd in deze browser. Klik op "Download snapshots.json" om het bestand voor GitHub op te slaan.`;
+      renderStandings();
+      renderSources();
       renderStreamsChart();
     }
 
@@ -252,44 +458,54 @@
     function renderStreamsChart() {
       const metric = document.getElementById('metricSelect').value;
       const preset = document.getElementById('presetSelect').value;
-      const dates = [...new Set(snapshots.map(s => s.date))].sort();
-      const note = document.getElementById('streamsEmptyNote');
-      if (dates.length === 0) {
-        note.classList.remove('hidden');
+      document.getElementById('chartPicker').classList.toggle('hidden', preset !== 'own');
+      let rows = artists.map(standing);
+      if (preset === 'own') {
+        rows = rows.filter(r => chosen.has(r.artist.number));
       } else {
-        note.classList.add('hidden');
+        if (finalistsKnown()) rows = rows.filter(r => r.artist.finalist === true);
+        rows = rows.filter(r => currentValue(r, metric) !== null && !(metric === 'total' && r.provisional && !(r.youtube.last && r.spotify.last)))
+          .sort((x, y) => currentValue(y, metric) - currentValue(x, metric)).slice(0, 10);
       }
-      const selected = artists.filter(a => preset === 'all' || String(a.semiFinal) === preset);
-      const datasets = selected.map((a, idx) => {
-        const data = dates.map(d => {
-          const row = snapshots.find(s => s.date === d && s.number === a.number);
-          if (!row) return null;
-          if (metric === 'youtube') return row.youtube ?? null;
-          if (metric === 'spotify') return row.spotify ?? null;
-          const yt = row.youtube ?? 0;
-          const sp = row.spotify ?? 0;
-          return (row.youtube === null && row.spotify === null) ? null : yt + sp;
-        });
-        return {
-          label: `#${a.number} ${a.artist}`,
-          data,
-          borderColor: palette(idx),
-          backgroundColor: palette(idx),
-          spanGaps: true,
-          tension: 0.25,
-          borderWidth: 2,
-          pointRadius: 2
-        };
-      });
+
+      const pointOn = (r, date) => {
+        const at = source => r[source].list.filter(x => x.date <= date).at(-1)?.value ?? null;
+        if (metric !== 'total') return r[metric].list.find(x => x.date === date)?.value ?? null;
+        const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
+        return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
+      };
+      const allDates = [...new Set(snapshots.map(s => s.date))].sort();
+      const dates = allDates.filter(d => rows.some(r => pointOn(r, d) !== null));
+      document.getElementById('streamsEmptyNote').classList.toggle('hidden', dates.length > 0);
+
+      const datasets = rows.map((r, idx) => ({
+        label: r.artist.artist,
+        data: dates.map(d => pointOn(r, d)),
+        borderColor: COLORS[idx % COLORS.length],
+        backgroundColor: COLORS[idx % COLORS.length],
+        borderDash: DASHES[Math.floor(idx / COLORS.length)],
+        spanGaps: true,
+        borderWidth: 2,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }));
       if (streamsChart) streamsChart.destroy();
       streamsChart = new Chart(document.getElementById('streamsChart'), {
         type: 'line',
-        data: { labels: dates, datasets },
+        data: { labels: dates.map(d => formatDate(d).slice(0, 5)), datasets },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          interaction: { mode: 'nearest', intersect: false }
+          locale: 'nl-NL',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#666666', usePointStyle: true, pointStyle: 'line' } },
+            tooltip: { itemSort: (x, y) => y.parsed.y - x.parsed.y }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#666666' } },
+            y: { grid: { color: '#e7e7e7' }, ticks: { color: '#666666', precision: 0 } }
+          },
+          interaction: { mode: 'index', intersect: false }
         }
       });
     }
