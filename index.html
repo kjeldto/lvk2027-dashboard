@@ -15,7 +15,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=7a9e3b30" />
+  <link rel="stylesheet" href="assets/style.css?v=4cc97e88" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -107,7 +107,7 @@
           <option value="3">Halve finale 3</option>
         </select>
       </div>
-      <div id="overviewList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="overviewList" class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- STREAMS -->
@@ -542,6 +542,7 @@
       <div class="relative shrink-0 w-36 max-[379px]:w-28 h-36 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
         <span aria-hidden="true">♪</span>
         ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+        ${a.replacedArtist ? '<span class="absolute left-1.5 top-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
       </div>`;
 
     const listenLink = (a, source, name, url, text, color) => available(a, source)
@@ -556,13 +557,15 @@
         const matchHF = hf === 'all' || String(a.semiFinal) === hf;
         return matchQ && matchHF;
       });
+      // Zelfde positie als in de tussenstand van alle 60 op totaal.
+      const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
       document.getElementById('overviewList').innerHTML = filtered.map(a => `
         <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
           <div class="flex items-stretch justify-between gap-3">
             <div class="min-w-0 h-36 flex flex-col justify-between">
               <div>
                 <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
-                ${a.replacedArtist ? '<span class="inline-block align-top text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+                <span class="inline-block align-top text-xs font-bold bg-red-700 text-white px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
                 <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2">${a.artist}</h3>
                 <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
                 <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
