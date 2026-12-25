@@ -4,12 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>51e LVK 2027 Tracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="assets/style.css?v=f9d0cfa8" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 text-white shadow">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">51e LVK 2027 Tracker</h1>
         <p class="text-sm text-white/90">60 halvefinalisten</p>
@@ -28,7 +27,7 @@
     </div>
   </nav>
 
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-4 py-6">
     <!-- STANDINGS -->
     <section id="panel-standings" class="space-y-4">
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
@@ -39,14 +38,15 @@
         <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
         <div class="flex flex-wrap gap-2">
           <input id="standingsSearch" type="text" aria-label="Zoeken" placeholder="Zoek op artiest, titel of plaats..." oninput="renderStandings()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="all">Alle 60</option>
             <option value="1">Halve finale 1</option>
             <option value="2">Halve finale 2</option>
             <option value="3">Halve finale 3</option>
           </select>
-          <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="total">Stand op totaal</option>
+            <option value="perDay">Gemiddeld per dag</option>
             <option value="youtube">Stand op YouTube</option>
             <option value="spotify">Stand op Spotify</option>
             <option value="youtubeGrowth">Groei YouTube</option>
@@ -65,25 +65,26 @@
               <th class="py-2 pr-3 text-right hidden sm:table-cell">YouTube</th>
               <th class="py-2 pr-3 text-right hidden sm:table-cell">Spotify</th>
               <th class="py-2 pr-3 text-right">Totaal</th>
+              <th class="py-2 pr-3 text-right hidden sm:table-cell">Per dag</th>
             </tr>
           </thead>
           <tbody id="standingsBody"></tbody>
         </table>
       </div>
-      <p class="text-xs text-slate-600">Dit is een stand op basis van YouTube-weergaven en Spotify-streams, geen officiële LVK-uitslag. Groei is het verschil met de vorige meting van dezelfde bron. Pijltjes tonen de verandering in positie sinds de vorige YouTube-meting.</p>
+      <p class="text-xs text-slate-600">Dit is een stand op basis van YouTube-weergaven en Spotify-streams, geen officiële LVK-uitslag. Groei is het verschil met de vorige meting van dezelfde bron. Pijltjes tonen de verandering in positie sinds de vorige YouTube-meting. Per dag is het gemiddelde aantal streams sinds de releasedatum; eronder staat hoeveel dagen dat is.</p>
     </section>
 
     <!-- OVERVIEW -->
     <section id="panel-overview" class="hidden space-y-4">
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
         <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <select id="filterHF" onchange="renderOverview()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <select id="filterHF" onchange="renderOverview()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="all">Alle halve finales</option>
           <option value="1">Halve finale 1</option>
           <option value="2">Halve finale 2</option>
           <option value="3">Halve finale 3</option>
         </select>
-        <select id="filterRegion" onchange="renderOverview()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <select id="filterRegion" onchange="renderOverview()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="all">Alle regio's</option>
           <option value="Noord-Limburg">Noord-Limburg</option>
           <option value="Midden-Limburg">Midden-Limburg</option>
@@ -102,12 +103,12 @@
             <p class="text-xs text-slate-500">Het totaal verschijnt pas als van een nummer alle beschikbare bronnen bekend zijn.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <select id="metricSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+            <select id="metricSelect" onchange="renderStreamsChart()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="youtube">YouTube-weergaven</option>
               <option value="spotify">Spotify-streams</option>
               <option value="total">Totaal</option>
             </select>
-            <select id="presetSelect" onchange="renderStreamsChart()" class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+            <select id="presetSelect" onchange="renderStreamsChart()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="top">Top 10</option>
               <option value="own">Zelf kiezen</option>
             </select>
@@ -126,7 +127,7 @@
           <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
           <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Dikke lijnen scheiden Noord-, Midden- en Zuid-Limburg. Tik op een gemeente voor de nummers.</p>
         </div>
-        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="streams">Kleur op streams</option>
           <option value="count">Kleur op deelnemers</option>
         </select>
@@ -181,23 +182,17 @@
     const MAX_LINES = COLORS.length * DASHES.length;
     const STALE_DAYS = 7;
     let chosen = new Set();
+    const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
     let mapData = null;
     let mapSelected = null;
 
     async function loadData() {
-      try {
-        // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
-        const resA = await fetch('./data/artists.json', { cache: 'no-cache' });
-        if (resA.ok) artists = await resA.json();
-      } catch (e) {}
-      try {
-        const resS = await fetch('./data/snapshots.json', { cache: 'no-cache' });
-        if (resS.ok) snapshots = await resS.json();
-      } catch (e) {}
-      try {
-        const resM = await fetch('./data/gemeenten.json', { cache: 'no-cache' });
-        if (resM.ok) mapData = await resM.json();
-      } catch (e) {}
+      // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
+      const load = file => fetch(`./data/${file}.json`, { cache: 'no-cache' }).then(res => (res.ok ? res.json() : null)).catch(() => null);
+      const [a, s, m] = await Promise.all([load('artists'), load('snapshots'), load('gemeenten')]);
+      artists = a || [];
+      snapshots = s || [];
+      mapData = m;
       if (finalistsKnown()) {
         const group = document.getElementById('standingsGroup');
         group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
@@ -208,12 +203,13 @@
       renderChartPicker();
       renderOverview();
       renderSources();
-      renderStreamsChart();
+      if (!document.getElementById('panel-streams').classList.contains('hidden')) renderStreamsChart();
     }
 
     const formatDate = d => d.split('-').reverse().join('-');
     const formatCount = n => n.toLocaleString('nl-NL');
     const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    const seasonOver = () => today() > LAST_DAY;
     const finalistsKnown = () => artists.filter(a => a.finalist === true).length === 20;
 
     const available = (a, source) =>
@@ -224,6 +220,13 @@
       .filter(s => s.number === a.number && Number.isFinite(s[source]))
       .map(s => ({ date: s.date, value: s[source] }))
       .sort((x, y) => x.date.localeCompare(y.date));
+
+    const releaseDate = a => {
+      const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(a.releaseDate || '');
+      return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+    };
+    // Dagen vanaf de release tot een meting; op de releasedag zelf telt het als één dag.
+    const daysOnline = (a, date) => Math.max(1, Math.round((Date.parse(date) - Date.parse(releaseDate(a))) / 86400000));
 
     function standing(a) {
       const result = { artist: a };
@@ -239,6 +242,10 @@
       const { youtube, spotify } = result;
       const known = [youtube, spotify].filter(s => s.last);
       result.total = known.length ? known.reduce((sum, s) => sum + s.last.value, 0) : null;
+      // Per bron delen door de dagen tot de eigen meting, zodat een ouder cijfer eerlijk meetelt.
+      const released = known.length && releaseDate(a);
+      result.perDay = released ? Math.round(known.reduce((sum, s) => sum + s.last.value / daysOnline(a, s.last.date), 0)) : null;
+      result.days = released ? daysOnline(a, known.map(s => s.last.date).sort().at(-1)) : null;
       result.provisional = [youtube, spotify].some(s => s.available && !s.last) ||
         !!(youtube.last && spotify.last && spotify.last.date < youtube.last.date);
       return result;
@@ -258,6 +265,7 @@
 
     const currentValue = (row, metric) =>
       metric === 'total' ? row.total :
+      metric === 'perDay' ? row.perDay :
       metric.endsWith('Growth') ? row[metric.replace('Growth', '')].growth :
       row[metric].last?.value ?? null;
 
@@ -276,13 +284,14 @@
       // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
       const count = source === 'spotify' && data.last.value === 0 ? '&lt; 1.000' : formatCount(data.last.value);
       const age = (Date.parse(today()) - Date.parse(data.last.date)) / 86400000;
+      const old = age > STALE_DAYS && !seasonOver();
       const growth = data.growth === null ? '' :
         `<span class="${data.growth > 0 ? 'text-green-800' : 'text-slate-500'}" title="Sinds ${formatDate(data.previous.date)}">${data.growth > 0 ? '+' : ''}${formatCount(data.growth)}</span>`;
-      const date = `<span class="${age > STALE_DAYS ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${age > STALE_DAYS ? 'oud: ' : ''}${formatDate(data.last.date).slice(0, 5)}</span>`;
-      const details = [growth, source === 'spotify' || age > STALE_DAYS ? date : ''].filter(Boolean).join(' · ');
+      const date = `<span class="${old ? 'text-amber-800 font-semibold' : 'text-slate-500'}">${old ? 'oud: ' : ''}${formatDate(data.last.date).slice(0, 5)}</span>`;
+      const details = [growth, source === 'spotify' || old ? date : ''].filter(Boolean).join(' · ');
       return compact
         ? `<span class="text-slate-700">${name}${count}</span>${details ? ` <span>(${details})</span>` : ''}`
-        : `<div class="font-medium">${count}</div><div class="text-xs">${details}</div>`;
+        : `<div class="font-medium">${count}</div><div class="text-xs whitespace-nowrap">${details}</div>`;
     }
 
     function renderStandings() {
@@ -296,13 +305,14 @@
       const youtubeDates = [...new Set(rows.flatMap(r => r.youtube.list.map(x => x.date)))].sort();
       const previousDate = youtubeDates.at(-2);
       const now = ranks(rows, r => currentValue(r, metric));
-      const before = previousDate && !metric.endsWith('Growth') ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
+      const before = previousDate && ['total', 'youtube', 'spotify'].includes(metric) ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
 
       const lastDate = source => rows.map(r => r[source].last?.date).filter(Boolean).sort().at(-1);
       const describe = (label, date) => `${label}: ${date ? 'bijgewerkt op ' + formatDate(date) : 'nog geen cijfers'}`;
+      const kind = seasonOver() ? 'Eindstand' : 'Tussenstand';
       document.getElementById('standingsTitle').textContent =
-        group === 'finalists' ? 'Tussenstand van de 20 finalisten' :
-        group === 'all' ? 'Tussenstand van de 60 halvefinalisten' : `Tussenstand halve finale ${group}`;
+        group === 'finalists' ? `${kind} van de 20 finalisten` :
+        group === 'all' ? `${kind} van de 60 halvefinalisten` : `${kind} halve finale ${group}`;
       document.getElementById('standingsUpdated').textContent =
         `${describe('YouTube', lastDate('youtube'))} · ${describe('Spotify', lastDate('spotify'))}`;
 
@@ -342,9 +352,14 @@
             <td class="py-2.5 pr-3 text-right tabular-nums">
               <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
               ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
+              ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
+            </td>
+            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">
+              <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
+              ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
             </td>
           </tr>`;
-      }).join('') || '<tr><td colspan="7" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+      }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
     }
 
     // Eén tint, van licht (weinig) naar donker (veel).
@@ -538,7 +553,25 @@
       `).join('');
     }
 
-    function renderStreamsChart() {
+    // De grafiekcode is groot en wordt pas geladen als iemand het verloop bekijkt.
+    let chartCode = null;
+    const loadChartCode = () => chartCode ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'assets/chart.min.js';
+      script.onload = resolve;
+      script.onerror = () => { chartCode = null; reject(new Error('Grafiekcode niet geladen')); };
+      document.head.append(script);
+    });
+
+    async function renderStreamsChart() {
+      const note = document.getElementById('streamsEmptyNote');
+      try {
+        await loadChartCode();
+      } catch (e) {
+        note.textContent = 'De grafiek kon niet worden geladen. Ververs de pagina.';
+        note.classList.remove('hidden');
+        return;
+      }
       const metric = document.getElementById('metricSelect').value;
       const preset = document.getElementById('presetSelect').value;
       document.getElementById('chartPicker').classList.toggle('hidden', preset !== 'own');
@@ -559,7 +592,8 @@
       };
       const allDates = [...new Set(snapshots.map(s => s.date))].sort();
       const dates = allDates.filter(d => rows.some(r => pointOn(r, d) !== null));
-      document.getElementById('streamsEmptyNote').classList.toggle('hidden', dates.length > 0);
+      note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
+      note.classList.toggle('hidden', dates.length > 0);
 
       const datasets = rows.map((r, idx) => ({
         label: r.artist.artist,
