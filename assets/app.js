@@ -58,6 +58,7 @@ async function drawTab(name) {
   if (!artists.length) return;
   if (name === 'overview' && !document.getElementById('overviewList').children.length) renderOverview();
   if (name === 'sources') renderSources();
+  if (name === 'releases') renderReleases();
   if (name === 'streams') {
     if (!document.getElementById('chartPicker').children.length) renderChartPicker();
     renderStreamsChart();
@@ -800,7 +801,7 @@ function toggleChosen(box) {
 
 // Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
 const ARTIST = Number(document.documentElement.dataset.artist) || null;
-const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', sources: 'bronnen' };
+const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', releases: 'releasekalender', sources: 'bronnen' };
 const artistPage = a => `deelnemer/${a.slug}/`;
 
 function openFromHash() {
@@ -829,6 +830,7 @@ function showTab(name) {
   const active = document.getElementById('tab-' + name);
   active.classList.add('bg-red-700', 'text-white');
   active.classList.remove('text-slate-700', 'hover:bg-slate-100');
+  active.parentElement.scrollLeft = active.offsetLeft - active.parentElement.offsetLeft - 16; // op een telefoon past niet alles naast elkaar
   activeTab = name;
   drawTab(name);
 }
@@ -1180,6 +1182,7 @@ async function renderArtist() {
       </dl>
       <p class="mt-3 text-xs text-slate-600">Bron: Stichting LVK</p>
     </div>` : ''}
+    ${lastYear(a)}
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
       <h3 class="text-lg font-bold">Verloop van het totaal</h3>
       ${dates.length > 1 ? '<div class="relative h-72 mt-3"><canvas id="artistChart" role="img" aria-label="Lijngrafiek van het totaal aantal streams per dag"></canvas></div>'
@@ -1193,6 +1196,219 @@ async function renderArtist() {
     artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
   }
 }
+
+// ---- Deelname aan het LVK 2026 (bron: scorelijsten van de Stichting LVK) ----
+function lastYear(a) {
+  const y = a.lvk2026;
+  const box = (badge, title, text) => `
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+      <h3 class="text-lg font-bold">LVK 2026</h3>
+      <div class="mt-3 flex items-center gap-4">
+        ${badge}
+        <div class="min-w-0"><p class="font-semibold">${title}</p><p class="mt-0.5 text-sm text-slate-600">${text}</p></div>
+      </div>
+      <p class="mt-3 text-xs text-slate-600">Bron: scorelijsten Stichting LVK</p>
+    </div>`;
+  const medal = (text, colors) => `<span aria-hidden="true" class="shrink-0 grid place-content-center w-14 h-14 rounded-full text-xl font-extrabold ${colors}">${text}</span>`;
+  if (!y) return box(medal('–', 'bg-slate-100 text-slate-600'), 'Niet bij de 60 halvefinalisten', 'Onder deze naam stond er in 2026 geen nummer in de halve finales.');
+  const colors = { 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' }[y.finalRank] ?? 'bg-slate-100 text-slate-900';
+  const semi = `${y.semiFinalRank}e van de 60 in de halve finales`;
+  return y.finalRank
+    ? box(medal(`${y.finalRank}e`, colors), y.finalRank === 1 ? 'Winnaar van het LVK 2026' : `${y.finalRank}e plaats in de finale`, `Met “${y.title}” · ${semi}`)
+    : box(medal(`${y.semiFinalRank}e`, colors), `Halvefinalist · ${semi}`, `Met “${y.title}” · niet in de finale`);
+}
+
+// ---- Releasekalender ----
+const DAY = 86400000;
+const weekDay = d => new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d));
+const coverStyle = a => {
+  const i = artists.indexOf(a), rows = Math.ceil(artists.length / 10);
+  const version = document.getElementById('panel-releases').dataset.covers;
+  return `background-image:url(assets/share/covers.jpg?v=${version});background-size:1000% ${rows * 100}%;background-position:${(i % 10) * 100 / 9}% ${Math.floor(i / 10) * 100 / Math.max(1, rows - 1)}%`;
+};
+const noise = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }; // vaste 'toevalsgetallen'
+const FESTIVE = ['#ef4444', '#facc15', '#22c55e'];
+let releases = [];
+let skyWidth = 0;
+
+function renderReleases() {
+  if (!releases.length) {
+    releases = artists.map(standing).filter(r => releaseDate(r.artist))
+      .map(r => ({ artist: r.artist, total: r.total, date: releaseDate(r.artist) }))
+      .sort((x, y) => x.date.localeCompare(y.date) || x.artist.number - y.artist.number);
+    renderReleaseFacts();
+    renderReleaseMonths();
+  }
+  renderReleaseSky();
+}
+
+function renderReleaseSky() {
+  const box = document.getElementById('releaseScroll'), sky = document.getElementById('releaseSky');
+  const width = Math.max(1080, box.clientWidth);
+  if (width === skyWidth || !releases.length) return;
+  skyWidth = width;
+  const first = Date.parse(releases[0].date) - 3 * DAY, last = Date.parse(releases.at(-1).date) + 4 * DAY;
+  const edge = 40;
+  const xOf = d => edge + (Date.parse(d) - first) / (last - first) * (width - 2 * edge);
+  const most = Math.max(...releases.map(r => r.total ?? 0)) || 1;
+
+  // Kleine ballonnen onderaan, grote bovenaan; elke ballon zoekt de laagste vrije plek bij zijn dag.
+  const placed = [];
+  for (const r of [...releases].sort((x, y) => (x.total ?? 0) - (y.total ?? 0))) {
+    const radius = 14 + 36 * Math.sqrt((r.total ?? 0) / most), x0 = xOf(r.date);
+    let best = null;
+    for (let dx = -110; dx <= 110; dx += 10) {
+      const x = x0 + dx;
+      if (x < radius + 8 || x > width - radius - 8) continue;
+      for (let y = 98 + radius; y < 1200; y += 6) {
+        const cost = y + Math.abs(dx) * 1.2;
+        if (best && cost >= best.cost) break;
+        if (placed.every(p => Math.hypot(p.x - x, (p.y - y) * 0.92) > p.radius + radius + 5)) { best = { x, y, cost }; break; }
+      }
+    }
+    placed.push({ ...r, x0, radius, x: best.x, y: best.y });
+  }
+  const height = Math.max(...placed.map(p => p.y + p.radius)) + 50, ground = height - 34;
+  const order = [...placed].sort((x, y) => x.date.localeCompare(y.date) || y.y - x.y);
+  const delay = p => ((Date.parse(p.date) - Date.parse(releases[0].date)) / (last - first) * 3 + noise(p.artist.number) * 0.25).toFixed(2);
+
+  // Skyline: huizen, een kerk met twee torens en een reuzenrad, steeds op vaste plekken.
+  let houses = '', lights = '';
+  for (let x = -6, i = 0; x < width + 20; i++) {
+    const w = 20 + noise(i) * 24, h = 14 + noise(i + 50) * 26, y = ground - h;
+    houses += noise(i + 90) > 0.45 ? `M${x} ${ground}V${y}l${w / 2} -${w * 0.42}l${w / 2} ${w * 0.42}V${ground}Z` : `M${x} ${ground}V${y - 6}h${w * 0.25}v-5h${w * 0.5}v5h${w * 0.25}V${ground}Z`;
+    for (let k = 0; k < 2; k++) if (noise(i * 3 + k) > 0.35) lights += `<rect x="${(x + w * (0.25 + k * 0.36)).toFixed(1)}" y="${(y + 5 + noise(i + k) * 5).toFixed(1)}" width="3.5" height="5"/>`;
+    x += w + (noise(i + 200) > 0.8 ? 8 : 0);
+  }
+  const church = x => `M${x} ${ground}v-62l9 -26l9 26v62zM${x + 46} ${ground}v-62l9 -26l9 26v62zM${x + 14} ${ground}v-46l18 -16l18 16v46z`;
+  const wheelX = width * 0.2, wheelY = ground - 52;
+  const wheel = `<g stroke="#0b1026" fill="none" stroke-width="2.5"><path d="M${wheelX - 24} ${ground}L${wheelX} ${wheelY}L${wheelX + 24} ${ground}"/><g class="wheel" style="transform-origin:${wheelX}px ${wheelY}px"><circle cx="${wheelX}" cy="${wheelY}" r="42"/>${
+    [...Array(10)].map((_, i) => { const t = i * Math.PI / 5, x = wheelX + 42 * Math.cos(t), y = wheelY + 42 * Math.sin(t); return `<path d="M${wheelX} ${wheelY}L${x.toFixed(1)} ${y.toFixed(1)}" stroke-width="1.2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${FESTIVE[i % 3]}" stroke-width="1"/>`; }).join('')}</g></g>`;
+  const burst = (x, y, size, color, wait) => `<g class="burst" style="transform-origin:${x}px ${y}px;animation-delay:${wait}s" stroke="${color}" stroke-width="2" stroke-linecap="round">${
+    [...Array(14)].map((_, i) => { const t = i * Math.PI / 7, far = size * (i % 2 ? 0.72 : 1); return `<path d="M${(x + Math.cos(t) * size * 0.35).toFixed(1)} ${(y + Math.sin(t) * size * 0.35).toFixed(1)}L${(x + Math.cos(t) * far).toFixed(1)} ${(y + Math.sin(t) * far).toFixed(1)}"/>`; }).join('')}</g>`;
+  const stars = [...Array(70)].map((_, i) => `<circle cx="${(noise(i) * width).toFixed(0)}" cy="${(noise(i + 300) * height * 0.7).toFixed(0)}" r="${(0.6 + noise(i + 600)).toFixed(1)}" opacity="${(0.25 + noise(i + 900) * 0.5).toFixed(2)}"/>`).join('');
+  const confetti = [...Array(60)].map((_, i) => `<rect x="${(noise(i + 11) * width).toFixed(0)}" y="-12" width="5" height="9" rx="1" fill="${FESTIVE[i % 3]}" class="confetti" style="--fall:${height}px;--turn:${Math.round(noise(i + 40) * 720 - 360)}deg;animation-duration:${(7 + noise(i + 70) * 8).toFixed(1)}s;animation-delay:-${(noise(i + 140) * 15).toFixed(1)}s"/>`).join('');
+
+  const eleven = xOf(`${releases[0].date.slice(0, 4)}-11-11`);
+  const ticks = [];
+  for (let t = first; t <= last; t += DAY) {
+    const d = new Date(t).toISOString().slice(0, 10), day = Number(d.slice(8)), x = xOf(d).toFixed(1), busy = releases.some(r => r.date === d);
+    ticks.push(`<circle cx="${x}" cy="${ground}" r="${busy ? 3.5 : 1.5}" fill="${busy ? '#facc15' : '#94a3b8'}"/>`);
+    if ([1, 11, 21].includes(day)) ticks.push(`<text x="${x}" y="${height - 11}" text-anchor="middle" fill="#fff" font-size="12" font-weight="${day === 1 ? 800 : 500}">${shortDay(d)}</text>`);
+  }
+  const strings = order.map(p => {
+    const top = height - p.y + p.radius, mid = (top + ground) / 2, sway = 14 * (noise(p.artist.number + 5) - 0.5) * 2;
+    return `<path pathLength="1" class="string" style="animation-delay:${delay(p)}s" d="M${p.x0.toFixed(1)} ${ground}C${(p.x0 + sway).toFixed(1)} ${mid.toFixed(1)} ${(p.x - sway).toFixed(1)} ${mid.toFixed(1)} ${p.x.toFixed(1)} ${(top + 5).toFixed(1)}"/>`;
+  }).join('');
+
+  sky.style.width = `${width}px`;
+  sky.style.height = `${height}px`;
+  sky.innerHTML = `
+    <svg aria-hidden="true" width="${width}" height="${height}" class="absolute inset-0">
+      <defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#facc15" stop-opacity="0"/><stop offset="1" stop-color="#facc15" stop-opacity=".55"/></linearGradient></defs>
+      <g fill="#fff">${stars}</g>
+      <path d="M${eleven - 34} 40L${eleven - 4} ${ground}h8L${eleven + 34} 40Z" fill="url(#beam)"/>
+      ${burst(width * 0.09, height * 0.3, 44, '#facc15', 0)}${burst(width * 0.24, height * 0.17, 58, '#f87171', 1.3)}${burst(width * 0.34, height * 0.42, 34, '#4ade80', 2.4)}${burst(width * 0.95, height * 0.14, 40, '#facc15', 0.7)}
+      ${confetti}
+      ${wheel}<path d="${houses}${church(width * 0.055)}${church(width * 0.76)}" fill="#0b1026"/><g fill="#fde68a" opacity=".85">${lights}</g>
+      <rect y="${ground}" width="${width}" height="${height - ground}" fill="#0b1026"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1">${strings}</g>
+      <path d="M0 ${ground}H${width}" stroke="#94a3b8" stroke-width="1"/>${ticks.join('')}
+      <text x="${eleven}" y="30" text-anchor="middle" fill="#fde68a" font-size="15" font-weight="800">11-11</text>
+    </svg>
+    ${order.map((p, i) => {
+      const a = p.artist, size = p.radius * 2;
+      const side = p.x < 130 ? 'left-0' : p.x > width - 130 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+      return `
+      <a href="${artistPage(a)}" aria-label="${a.artist}, ${a.title}, ${weekDay(p.date)}" class="balloon group absolute" style="left:${(p.x - p.radius).toFixed(1)}px;top:${(height - p.y - p.radius).toFixed(1)}px;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px">
+        <span class="rise block w-full h-full" style="--from:${(p.y + p.radius).toFixed(0)}px;animation-delay:${delay(p)}s"><span class="bob block w-full h-full" style="animation-delay:-${(noise(i) * 5).toFixed(1)}s">
+          <span class="balloon-skin block w-full h-full rounded-full" style="--rim:${FESTIVE[a.number % 3]};${coverStyle(a)}"></span>
+        </span></span>
+        <span class="balloon-label ${side}"><b class="block">${a.artist}</b>${a.title}<span class="block">${shortDay(p.date)}${p.total === null ? '' : ` · ${formatCount(p.total)} streams`}</span></span>
+      </a>`;
+    }).join('')}`;
+  if (width > box.clientWidth) box.scrollLeft = eleven - 60;
+}
+
+function replayReleases() {
+  skyWidth = 0;
+  document.getElementById('releaseSky').innerHTML = '';
+  const box = document.getElementById('releaseScroll'), x = box.scrollLeft;
+  renderReleaseSky();
+  box.scrollLeft = x;
+}
+
+function renderReleaseFacts() {
+  const days = Map.groupBy ? Map.groupBy(releases, r => r.date) : releases.reduce((m, r) => m.set(r.date, [...(m.get(r.date) ?? []), r]), new Map());
+  const busiest = Math.max(...[...days.values()].map(list => list.length));
+  const busyDays = [...days].filter(([, list]) => list.length === busiest).map(([d]) => shortDay(d));
+  const names = list => list.map(r => r.artist.artist).join(', ');
+  const eleven = releases.filter(r => r.date.endsWith('-11-11'));
+  const edge = d => releases.filter(r => r.date === d);
+  const tile = (label, value, sub) => `
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+      <div class="text-xs font-semibold text-slate-600">${label}</div><div class="mt-1 text-2xl font-bold">${value}</div><div class="text-xs text-slate-600">${sub}</div>
+    </div>`;
+  document.getElementById('releaseFacts').innerHTML =
+    tile('Eerste release', shortDay(releases[0].date), names(edge(releases[0].date))) +
+    tile('Op de elfde van de elfde', eleven.length, names(eleven)) +
+    tile('Drukste dag', busyDays.join(' en '), `${busiest} nummers op één dag`) +
+    tile('Laatste release', shortDay(releases.at(-1).date), names(edge(releases.at(-1).date)));
+}
+
+// Van de maand van de eerste release tot en met de maand van de finale.
+function renderReleaseMonths() {
+  const months = [];
+  for (let m = releases[0].date.slice(0, 7); m <= EVENTS.at(-1).start.slice(0, 7);) {
+    months.push(m);
+    const next = new Date(`${m}-01T00:00:00Z`);
+    next.setUTCMonth(next.getUTCMonth() + 1);
+    m = next.toISOString().slice(0, 7);
+  }
+  document.getElementById('releaseMonths').innerHTML = months.map(m => {
+    const start = new Date(`${m}-01T00:00:00Z`), count = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
+    const inMonth = releases.filter(r => r.date.startsWith(m)).length;
+    const cells = [...Array(count)].map((_, i) => {
+      const d = `${m}-${String(i + 1).padStart(2, '0')}`, list = releases.filter(r => r.date === d), event = EVENTS.find(e => e.start.startsWith(d));
+      const place = i ? '' : `style="grid-column-start:${(start.getUTCDay() + 6) % 7 + 1}"`;
+      const ring = d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
+      if (event) return `<div ${place} title="${event.name}" class="aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs sm:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
+      if (!list.length) return `<div ${place} class="aspect-square rounded-lg p-1 text-xs text-slate-500 bg-slate-100/60 ${ring}">${i + 1}</div>`;
+      const shown = list.slice(0, 4);
+      return `<button type="button" ${place} onclick="showDay('${d}')" aria-label="${weekDay(d)}: ${list.map(r => r.artist.artist).join(', ')}" class="relative aspect-square rounded-lg overflow-hidden shadow hover:scale-110 hover:z-10 focus-visible:z-10 transition-transform ${ring}">
+        <span class="absolute inset-0 grid gap-px ${shown.length > 1 ? 'grid-cols-2' : ''} ${shown.length > 2 ? 'grid-rows-2' : ''}">${shown.map((r, k) => `<span class="${shown.length === 3 && !k ? 'row-span-2' : ''} overflow-hidden relative"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-square" style="${coverStyle(r.artist)}"></span></span>`).join('')}</span>
+        <span class="absolute left-0.5 top-0.5 rounded bg-black/75 text-white text-xs font-bold px-1">${i + 1}</span>
+        ${list.length > 1 ? `<span class="absolute right-0.5 bottom-0.5 rounded-full bg-yellow-400 text-black text-xs font-extrabold px-1.5">${list.length}</span>` : ''}
+      </button>`;
+    }).join('');
+    return `
+      <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+        <div class="flex items-baseline justify-between"><h3 class="text-lg font-bold first-letter:uppercase">${new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start)}</h3><span class="text-xs text-slate-600">${inMonth ? `${inMonth} ${inMonth === 1 ? 'release' : 'releases'}` : m === EVENTS[0].start.slice(0, 7) ? 'Halve finales en finale' : ''}</span></div>
+        <div class="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5">${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<div class="text-center text-xs text-slate-600">${w}</div>`).join('')}${cells}</div>
+      </div>`;
+  }).join('');
+}
+
+function showDay(date) {
+  const dialog = document.getElementById('dayDialog');
+  dialog.innerHTML = `
+    <div class="p-4">
+      <h2 id="dayTitle" class="text-lg font-bold first-letter:uppercase">${weekDay(date)}</h2>
+      <ul class="mt-3 space-y-1">${releases.filter(r => r.date === date).map(({ artist: a, total }) => `
+        <li><a href="${artistPage(a)}" class="flex items-center gap-3 rounded-lg p-1.5 hover:bg-slate-100">
+          <span class="shrink-0 w-14 h-14 rounded-lg" style="${coverStyle(a)}"></span>
+          <span class="min-w-0"><span class="block font-semibold">${a.artist}</span><span class="block text-sm text-slate-600">${a.title}</span><span class="block text-xs text-slate-600">${total === null ? '' : `${formatCount(total)} streams`}</span></span>
+        </a></li>`).join('')}</ul>
+      <button type="button" onclick="this.closest('dialog').close()" class="mt-3 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-100">Sluiten</button>
+    </div>`;
+  dialog.showModal();
+}
+
+let releaseResize = 0;
+addEventListener('resize', () => {
+  clearTimeout(releaseResize);
+  releaseResize = setTimeout(() => { if (activeTab === 'releases') renderReleaseSky(); }, 200);
+});
 
 // Op een telefoon het deelmenu van het toestel, anders een klein eigen venster.
 async function share() {
