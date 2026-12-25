@@ -73,9 +73,9 @@
 /* Vandaag in de maandkalender. */
 .is-today { outline: 3px solid rgb(var(--slate-900)); outline-offset: 2px; }
 .release-final { background: linear-gradient(115deg, #b91c1c, #a16207 52%, #15803d); }
-.medal-gold { background: linear-gradient(145deg, #fef08a, #eab308 55%, #a16207); color: #1c1402; }
-.medal-silver { background: linear-gradient(145deg, #f8fafc, #cbd5e1 55%, #64748b); color: #0f172a; }
-.medal-bronze { background: linear-gradient(145deg, #fed7aa, #d97706 60%, #92400e); color: #1c0d02; }
+.medal-gold { background: linear-gradient(145deg, #fef08a, #eab308 55%, #ca8a04); color: #1c1402; }
+.medal-silver { background: linear-gradient(145deg, #f8fafc, #cbd5e1 55%, #94a3b8); color: #0f172a; }
+.medal-bronze { background: linear-gradient(145deg, #fed7aa, #f59e42 60%, #d97706); color: #1c0d02; }
 .balloon-skin { position: relative; border: 3px solid var(--rim); background-origin: border-box; box-shadow: 0 6px 16px rgb(0 0 0 / .4); transition: transform .2s; }
 .balloon-skin::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 30% 22%, rgb(255 255 255 / .6), transparent 34%), radial-gradient(circle at 60% 70%, transparent 55%, rgb(0 0 0 / .35)); }
 .balloon-skin::after { content: ""; position: absolute; left: 50%; bottom: -10px; margin-left: -5px; border: 5px solid transparent; border-top-width: 0; border-bottom: 8px solid var(--rim); }
