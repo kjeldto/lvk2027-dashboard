@@ -282,7 +282,7 @@ function renderStandings() {
             <div>${sourceCell('spotify', r.spotify, true)}</div>
           </div>
         </td>
-        <td class="py-2.5 pr-2 lg:pr-3 hidden sm:table-cell">${finalBadge(a)}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden sm:table-cell">${finalBadge(a, '')}</td>
         <td class="py-2.5 pr-2 lg:pr-3 hidden lg:table-cell">${a.city}</td>
         <td class="py-2.5 pr-2 lg:pr-3 hidden lg:table-cell">${a.region}</td>
         <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
@@ -1201,8 +1201,8 @@ async function renderArtist() {
 
 // ---- Deelname aan het LVK 2026 (bron: scorelijsten van de Stichting LVK) ----
 const medalColors = rank => ({ 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' })[rank] ?? 'bg-slate-100 text-slate-900';
-const finalBadge = a => a.lvk2026?.finalRank
-  ? `<span class="inline-block align-baseline whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded ${medalColors(a.lvk2026.finalRank)}" title="${a.lvk2026.finalRank}e plaats in de finale van het LVK 2026">F2026: ${a.lvk2026.finalRank}e</span>` : '';
+const finalBadge = (a, prefix = 'F2026: ') => a.lvk2026?.finalRank
+  ? `<span class="inline-block align-baseline whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded ${medalColors(a.lvk2026.finalRank)}" title="${a.lvk2026.finalRank}e plaats in de finale van het LVK 2026">${prefix}${a.lvk2026.finalRank}e</span>` : '';
 
 function lastYear(a) {
   const y = a.lvk2026;
