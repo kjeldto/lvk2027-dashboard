@@ -220,15 +220,16 @@
 
     async function loadData() {
       try {
-        const resA = await fetch('./data/artists.json');
+        // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
+        const resA = await fetch('./data/artists.json', { cache: 'no-cache' });
         if (resA.ok) artists = await resA.json();
       } catch (e) {}
       try {
-        const resS = await fetch('./data/snapshots.json');
+        const resS = await fetch('./data/snapshots.json', { cache: 'no-cache' });
         if (resS.ok) snapshots = await resS.json();
       } catch (e) {}
       try {
-        const resM = await fetch('./data/gemeenten.json');
+        const resM = await fetch('./data/gemeenten.json', { cache: 'no-cache' });
         if (resM.ok) mapData = await resM.json();
       } catch (e) {}
       // Zelf ingevoerde Spotify-cijfers vullen alleen aan; cijfers van de server gaan voor.
