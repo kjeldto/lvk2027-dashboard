@@ -1,6 +1,7 @@
 [
   {
     "number": 1,
+    "slug": "sjpringlaevend",
     "artist": "Sjpringlaevend",
     "title": "Euverdosis Vastelaovend",
     "city": "Gulpen",
@@ -16,6 +17,7 @@
   },
   {
     "number": 2,
+    "slug": "biej-1-geraaptj",
     "artist": "Biej-1 Geraaptj",
     "title": "Nachdeens oppe dansvloer",
     "city": "Neer",
@@ -31,6 +33,7 @@
   },
   {
     "number": 3,
+    "slug": "rempetemp",
     "artist": "Rempetemp",
     "title": "'t perfèkte plaetje",
     "city": "Oirsbeek",
@@ -46,6 +49,7 @@
   },
   {
     "number": 4,
+    "slug": "manon-en-bart",
     "artist": "Manon & Bart",
     "title": "Dèt geveul",
     "city": "Baarlo",
@@ -60,6 +64,7 @@
   },
   {
     "number": 5,
+    "slug": "van-lieshout-en-arts",
     "artist": "Van Lieshout en Arts",
     "title": "Kák nie ien! (UHBI)",
     "city": "Venray",
@@ -75,6 +80,7 @@
   },
   {
     "number": 6,
+    "slug": "oet-t-niks-limburg-zoonder-maas",
     "artist": "Oet 't niks",
     "title": "Limburg zoonder Maas",
     "city": "Ulestraten",
@@ -89,6 +95,7 @@
   },
   {
     "number": 7,
+    "slug": "good-gesmaerd",
     "artist": "Good Gesmaerd",
     "title": "De Joeksmobiel",
     "city": "Venlo",
@@ -103,6 +110,7 @@
   },
   {
     "number": 8,
+    "slug": "de-broeeds-brothers",
     "artist": "De Broeëds Brothers",
     "title": "Limburg op zien best",
     "city": "Weert",
@@ -118,6 +126,7 @@
   },
   {
     "number": 9,
+    "slug": "wild-vleisj",
     "artist": "Wild Vleisj",
     "title": "Safari Bombarie",
     "city": "Elsloo",
@@ -133,6 +142,7 @@
   },
   {
     "number": 10,
+    "slug": "de-aafterparty",
     "artist": "De Aafterparty",
     "title": "De Nacht Wacht",
     "city": "Grashoek",
@@ -148,6 +158,7 @@
   },
   {
     "number": 11,
+    "slug": "spik-en-span",
     "artist": "Spik en Span",
     "title": "Same aan de tap",
     "city": "Susteren",
@@ -163,6 +174,7 @@
   },
   {
     "number": 12,
+    "slug": "knolbeat",
     "artist": "Knolbeat",
     "title": "No Joeks, No Glorie",
     "city": "Leunen",
@@ -178,6 +190,7 @@
   },
   {
     "number": 13,
+    "slug": "teun-en-steve",
     "artist": "Teun & Steve",
     "title": "Wat doon die dao",
     "city": "Blerick",
@@ -193,6 +206,7 @@
   },
   {
     "number": 14,
+    "slug": "doospelse-aod-prinse",
     "artist": "Doospelse Aod Prînse",
     "title": "Formule 11",
     "city": "Ospel",
@@ -208,6 +222,7 @@
   },
   {
     "number": 15,
+    "slug": "paul-en-leo",
     "artist": "Paul & Leo",
     "title": "Vasteloaves-zouwerij",
     "city": "Heerlen",
@@ -223,6 +238,7 @@
   },
   {
     "number": 16,
+    "slug": "dennis-en-frauke",
     "artist": "Dennis & Frauke",
     "title": "Iedere Sekoonde",
     "city": "Venray",
@@ -238,6 +254,7 @@
   },
   {
     "number": 17,
+    "slug": "patrick-gerets",
     "artist": "Patrick Gerets",
     "title": "In de jungle van de vastelaovend",
     "city": "Roermond",
@@ -253,6 +270,7 @@
   },
   {
     "number": 18,
+    "slug": "awt-prinse-meijel",
     "artist": "Awt Prinse Meijel",
     "title": "As den dwéjl van de kroech koos praote",
     "city": "Meijel",
@@ -268,6 +286,7 @@
   },
   {
     "number": 19,
+    "slug": "los-mar-joa",
     "artist": "Los Mar Joa",
     "title": "De Joe Ja Joekskapel",
     "city": "Kerkrade",
@@ -283,6 +302,7 @@
   },
   {
     "number": 20,
+    "slug": "heite-hinne",
     "artist": "Heite Hinne",
     "title": "Welkom in 't Hinnehok",
     "city": "Kelpen-Oler",
@@ -298,6 +318,7 @@
   },
   {
     "number": 21,
+    "slug": "luc-van-de-kloomp",
     "artist": "Luc van de Kloomp",
     "title": "Dat zalle v'r nog waal ins zeen",
     "city": "Meerssen",
@@ -313,6 +334,7 @@
   },
   {
     "number": 22,
+    "slug": "miserabel",
     "artist": "Miserabel",
     "title": "Proate Mit Mieng Friet",
     "city": "Heerlen",
@@ -328,6 +350,7 @@
   },
   {
     "number": 23,
+    "slug": "twie-hand-op-ien-proek",
     "artist": "Twië Hand Op Iën Proêk",
     "title": "De Roëje Draod",
     "city": "Horst",
@@ -343,6 +366,7 @@
   },
   {
     "number": 24,
+    "slug": "danny-pouwels",
     "artist": "Danny Pouwels",
     "title": "Bewaege!",
     "city": "Kerkrade",
@@ -358,6 +382,7 @@
   },
   {
     "number": 25,
+    "slug": "kos-erger",
     "artist": "Kos Erger",
     "title": "Hoeëge noeëd",
     "city": "Panningen",
@@ -373,6 +398,7 @@
   },
   {
     "number": 26,
+    "slug": "tim-hamers",
     "artist": "Tim Hamers",
     "title": "'t Gevolg van de prins",
     "city": "Landgraaf",
@@ -388,6 +414,7 @@
   },
   {
     "number": 27,
+    "slug": "oet-de-maot",
     "artist": "Oét de Maot",
     "title": "As de vlagge weer danse",
     "city": "Venlo",
@@ -403,6 +430,7 @@
   },
   {
     "number": 28,
+    "slug": "auwt-prinse-zostere",
     "artist": "Auwt Prinse Zöstere",
     "title": "Sjleutel tot sukses",
     "city": "Susteren",
@@ -418,6 +446,7 @@
   },
   {
     "number": 29,
+    "slug": "4ton",
     "artist": "4TON",
     "title": "Jao, ich wil!",
     "city": "Berg en Terblijt",
@@ -433,6 +462,7 @@
   },
   {
     "number": 30,
+    "slug": "patty-pam-pam",
     "artist": "Patty Pam-Pam",
     "title": "Miss Vastelaovend",
     "city": "Amstenrade",
@@ -448,6 +478,7 @@
   },
   {
     "number": 31,
+    "slug": "maik-en-kyra",
     "artist": "Maik & Kyra",
     "title": "Nachtegaal",
     "city": "Oostrum",
@@ -463,6 +494,7 @@
   },
   {
     "number": 32,
+    "slug": "naachtbraeksters",
     "artist": "Naachtbraeksters",
     "title": "Op Mien heupe",
     "city": "Venray",
@@ -478,6 +510,7 @@
   },
   {
     "number": 33,
+    "slug": "claire",
     "artist": "Claire",
     "title": "Gein Ekskuus!",
     "city": "Elsloo",
@@ -493,6 +526,7 @@
   },
   {
     "number": 34,
+    "slug": "t-graotekoeer",
     "artist": "'t Graotekoeër",
     "title": "Drama in de Dixie",
     "city": "Neer",
@@ -508,6 +542,7 @@
   },
   {
     "number": 35,
+    "slug": "marleen-rutten",
     "artist": "Marleen Rutten",
     "title": "’t Sjoeënste Kabaal",
     "city": "Hunsel",
@@ -523,6 +558,7 @@
   },
   {
     "number": 36,
+    "slug": "de-paerdsbak",
     "artist": "De Paerdsbak",
     "title": "Oppe Zök",
     "city": "Ospel",
@@ -538,6 +574,7 @@
   },
   {
     "number": 37,
+    "slug": "happy-hotdogs",
     "artist": "Happy Hotdogs",
     "title": "Casanova!?",
     "city": "Hegelsom",
@@ -553,6 +590,7 @@
   },
   {
     "number": 38,
+    "slug": "oet-t-niks-zjus-wie-dartagnan",
     "artist": "Oet 't niks",
     "title": "Zjus wie d'artagnan",
     "city": "Maastricht",
@@ -568,6 +606,7 @@
   },
   {
     "number": 39,
+    "slug": "de-kwante-diekzek",
     "artist": "De Kwante Diekzèk",
     "title": "De Twiëling",
     "city": "Panningen",
@@ -583,6 +622,7 @@
   },
   {
     "number": 40,
+    "slug": "sjoppe-aos",
     "artist": "Sjöppe Aos",
     "title": "Sjneuvele",
     "city": "Heel",
@@ -598,6 +638,7 @@
   },
   {
     "number": 41,
+    "slug": "moelbaereboys",
     "artist": "Moelbaereboys",
     "title": "'t Medicien",
     "city": "Horst",
@@ -613,6 +654,7 @@
   },
   {
     "number": 42,
+    "slug": "franco-las-colinas",
     "artist": "Franco Las Colinas",
     "title": "Fiesta",
     "city": "Mechelen",
@@ -628,6 +670,7 @@
   },
   {
     "number": 43,
+    "slug": "net-gen-elluf",
     "artist": "Net gen ellûf",
     "title": "Sjnoef öm dich mer op",
     "city": "Kessel",
@@ -643,6 +686,7 @@
   },
   {
     "number": 44,
+    "slug": "kartoesj",
     "artist": "Kartoesj",
     "title": "Nog Eine Keer",
     "city": "Limbricht",
@@ -658,6 +702,7 @@
   },
   {
     "number": 45,
+    "slug": "plekbend",
     "artist": "Plekbend",
     "title": "Pa-Pa-Pavarotti's",
     "city": "Arensgenhout",
@@ -673,6 +718,7 @@
   },
   {
     "number": 46,
+    "slug": "prins-en-aod-prinse-graashook",
     "artist": "Prins & Aod Prinse Graashook",
     "title": "Tot de zon os op kumt hale..",
     "city": "Grashoek",
@@ -688,6 +734,7 @@
   },
   {
     "number": 47,
+    "slug": "stefan-wolter",
     "artist": "Stefan Wolter",
     "title": "Stappetéller",
     "city": "Weert",
@@ -703,6 +750,7 @@
   },
   {
     "number": 48,
+    "slug": "de-breurkes",
     "artist": "De Breurkes",
     "title": "Hej Laai Ich Op",
     "city": "Panningen",
@@ -718,6 +766,7 @@
   },
   {
     "number": 49,
+    "slug": "de-roerdassen",
     "artist": "De Roerdassen",
     "title": "Òze Erfenis",
     "city": "Roermond",
@@ -733,6 +782,7 @@
   },
   {
     "number": 50,
+    "slug": "andy-en-roy",
     "artist": "Andy en Roy",
     "title": "Chaos en Glorie",
     "city": "Valkenburg",
@@ -748,6 +798,7 @@
   },
   {
     "number": 51,
+    "slug": "sjingboem",
     "artist": "SjingBoem",
     "title": "Dao haajse biej motte zeen!",
     "city": "Kelpen-Oler",
@@ -763,6 +814,7 @@
   },
   {
     "number": 52,
+    "slug": "timo-en-dave",
     "artist": "Timo & Dave",
     "title": "Vief menute",
     "city": "Nieuwstadt",
@@ -780,6 +832,7 @@
   },
   {
     "number": 53,
+    "slug": "carnavalsband-nl",
     "artist": "Carnavalsband.nl",
     "title": "Same",
     "city": "Horst",
@@ -795,6 +848,7 @@
   },
   {
     "number": 54,
+    "slug": "la-bamba",
     "artist": "La Bamba",
     "title": "Zoealang ich laef",
     "city": "Montfort",
@@ -810,6 +864,7 @@
   },
   {
     "number": 55,
+    "slug": "nevvenen",
     "artist": "Nevvenén",
     "title": "Kraente uut de páp!",
     "city": "Venray",
@@ -825,6 +880,7 @@
   },
   {
     "number": 56,
+    "slug": "moerepetazie",
     "artist": "Moerepetazie",
     "title": "Onger De Schaduw Vanne Tap",
     "city": "Weert",
@@ -840,6 +896,7 @@
   },
   {
     "number": 57,
+    "slug": "pruuf-mar",
     "artist": "Pruuf Mar",
     "title": "Ien de Naam van Vanaovend",
     "city": "Ysselsteyn",
@@ -855,6 +912,7 @@
   },
   {
     "number": 58,
+    "slug": "raoj-ns",
     "artist": "Raoj 'ns",
     "title": "Viltjes vol verhaole",
     "city": "Neer",
@@ -870,6 +928,7 @@
   },
   {
     "number": 59,
+    "slug": "lei",
     "artist": "Lei",
     "title": "Limbo Lion King",
     "city": "Leeuw",
@@ -885,6 +944,7 @@
   },
   {
     "number": 60,
+    "slug": "men-in-pek",
     "artist": "Men in Pek",
     "title": "Limtuïtie",
     "city": "Stramproy",
