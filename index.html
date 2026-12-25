@@ -34,7 +34,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=79515f5c" />
+  <link rel="stylesheet" href="assets/style.css?v=1a560117" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -185,11 +185,15 @@
             <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
               <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
             </div>
+            <div id="mapZoom" class="hidden flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-sm">
+              <button onclick="zoomRegion(null, event.detail === 0)" class="font-semibold border border-slate-300 bg-surface rounded-lg px-3 py-1.5 text-slate-700 hover:bg-slate-100">← Heel Limburg</button>
+              <span id="mapZoomText" aria-live="polite"></span>
+            </div>
             <div class="relative">
               <svg id="mapSvg" role="group" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
               <div id="mapPopup" role="dialog" aria-label="Inzendingen uit deze plaats" class="hidden absolute z-10 w-64 max-w-full bg-surface rounded-lg shadow-xl border border-slate-300 p-3 text-sm"></div>
             </div>
-            <p class="text-xs text-slate-600 mt-2">Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een vlaggetje voor de inzendingen uit die plaats, of op een blok voor de hele gemeente. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
+            <p class="text-xs text-slate-600 mt-2">Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een vlaggetje voor de inzendingen uit die plaats, of op een blok voor de hele gemeente. Tik op een regionaam om in te zoomen. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
           </div>
           <p id="mapEmpty" class="text-xs text-slate-600 mt-2 px-1"></p>
         </div>
@@ -264,6 +268,9 @@
     const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
     let mapData = null;
     let mapSelected = null;
+    let mapRegion = null; // regio waarop is ingezoomd
+    let mapView = null; // deel van de kaart dat in beeld is: x, y, breedte, hoogte
+    let mapShown = null; // idem, tijdens het in- of uitzoomen
     let mapPlace = null; // plaats waarvan het venstertje op de kaart open staat
     let updated = {};
 
@@ -280,7 +287,7 @@
     }
     addEventListener('resize', renderBackdrop);
     addEventListener('resize', () => { if (mapPlace) renderPlace(mapHeights); });
-    addEventListener('keydown', e => { if (e.key === 'Escape' && mapPlace) closePlace(); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mapPlace) closePlace(true); else if (mapRegion) zoomRegion(null, true); });
 
     async function loadData() {
       // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
@@ -509,12 +516,61 @@
     function selectMunicipality(name) {
       mapSelected = name;
       mapPlace = null;
+      if (mapRegion && mapData.municipalities.find(m => m.name === name).region !== mapRegion) mapRegion = null;
       renderMap();
       // Op een smal scherm staan de details onder de kaart; schuif ze in beeld.
       document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
+    function textWidth(text, weight, size) {
+      const ruler = document.createElement('canvas').getContext('2d');
+      ruler.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+      return ruler.measureText(text).width;
+    }
+
     const mapChoice = name => document.querySelector(`input[name="${name}"]:checked`).value;
+
+    // Alleen bij bediening met het toetsenbord verspringt de focus mee.
+    function zoomRegion(name, keyboard) {
+      const before = mapRegion;
+      mapRegion = name;
+      mapPlace = null;
+      if (name && mapData.municipalities.find(m => m.name === mapSelected)?.region !== name) mapSelected = null;
+      renderMap();
+      if (!keyboard) return;
+      if (name) document.querySelector('#mapZoom button').focus({ preventScroll: true });
+      else document.querySelector(`#mapSvg g[data-region="${before}"]`)?.focus({ preventScroll: true });
+    }
+
+    // Welk deel van de kaart past bij de gekozen regio?
+    function regionView(heights) {
+      const { order, width, height } = mapGeometry();
+      const full = [-8, -30, width + 16, height + 60];
+      if (!mapRegion) return full;
+      const blocks = order.filter(b => b.region === mapRegion);
+      const xs = blocks.flatMap(b => b.points.map(p => p[0]));
+      const left = Math.min(...xs), right = Math.max(...xs);
+      const top = Math.min(...blocks.flatMap(b => b.points.map(p => p[1] - heights[b.name]))) - 24;
+      const bottom = Math.max(...blocks.flatMap(b => b.points.map(p => p[1]))) + 14;
+      const w = Math.max(right - left + 50, full[2] / 2.4), h = Math.max(bottom - top, w * 0.75);
+      return [(left + right - w) / 2, (top + bottom - h) / 2, w, h];
+    }
+
+    let zoomFrame = 0;
+    function showView(goal) {
+      cancelAnimationFrame(zoomFrame);
+      const svg = document.getElementById('mapSvg'), from = mapShown;
+      const set = view => { mapShown = view; svg.setAttribute('viewBox', view.map(v => v.toFixed(1)).join(' ')); };
+      if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches || from.every((v, i) => Math.abs(v - goal[i]) < 0.1)) return set(goal);
+      const start = performance.now();
+      const step = now => {
+        const time = Math.min(1, Math.max(0, (now - start) / 600)), ease = 1 - (1 - time) ** 3;
+        set(from.map((v, i) => v + (goal[i] - v) * ease));
+        if (time < 1) zoomFrame = requestAnimationFrame(step);
+      };
+      set(from);
+      zoomFrame = requestAnimationFrame(step);
+    }
 
     function selectPlace(name) {
       const place = mapGeometry().pins.find(p => p.name === name);
@@ -523,11 +579,11 @@
       renderMap();
     }
 
-    function closePlace() {
+    function closePlace(keyboard) {
       const name = mapPlace;
       mapPlace = null;
       renderMap();
-      document.querySelector(`#mapSvg g[data-place="${name}"]`)?.focus({ preventScroll: true });
+      if (keyboard) document.querySelector(`#mapSvg g[data-place="${name}"]`)?.focus({ preventScroll: true });
     }
 
     // Het venstertje staat naast het vlaggetje, altijd binnen de kaart.
@@ -542,16 +598,16 @@
         <div class="flex items-start justify-between gap-2">
           <div><h3 class="text-base font-bold leading-tight">${place.name}</h3>
           <p class="text-xs text-slate-600">Gemeente ${municipality}</p></div>
-          <button onclick="closePlace()" aria-label="Sluiten" class="shrink-0 -m-2 p-2 w-9 h-9 leading-none text-lg text-slate-600 hover:text-slate-900">×</button>
+          <button onclick="closePlace(event.detail === 0)" aria-label="Sluiten" class="shrink-0 -m-2 p-2 w-9 h-9 leading-none text-lg text-slate-600 hover:text-slate-900">×</button>
         </div>
         <ul class="mt-1 divide-y divide-slate-200">${acts.map(r => `
           <li class="py-1.5"><a href="${artistPage(r.artist)}" class="flex justify-between gap-3 group"><span class="min-w-0"><span class="block font-semibold leading-tight group-hover:underline">${r.artist.artist}</span><span class="block text-xs text-slate-600">${r.artist.title}</span></span><span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></a></li>`).join('')}</ul>`;
       const box = document.getElementById('mapSvg').getBoundingClientRect();
-      const { width, height } = mapGeometry(), scale = box.width / (width + 16);
-      const x = (place.base[0] + 8) * scale, y = (place.base[1] - heights[place.municipality] + 30) * scale;
+      const scale = box.width / mapView[2];
+      const x = (place.base[0] - mapView[0]) * scale, y = (place.base[1] - heights[place.municipality] - mapView[1]) * scale;
       const w = popup.offsetWidth, h = popup.offsetHeight;
       const left = Math.max(0, Math.min(box.width - w, x - w / 2));
-      const above = y - 36 * scale - h - 4;
+      const above = y - 30 * scale * mapUnit - h - 4;
       popup.style.left = `${(left / box.width * 100).toFixed(2)}%`;
       popup.style.top = `${above > -40 ? above : y + 14}px`;
     }
@@ -561,6 +617,7 @@
     let mapShape = null; // vaste vormen, eenmalig berekend
     let mapHeights = null; // hoogtes die nu te zien zijn
     let mapFrame = 0;
+    let mapUnit = 1; // ingezoomd wordt alles groter; tekst en vlaggetjes rekenen dat hiermee terug
 
     function mapGeometry() {
       if (mapShape) return mapShape;
@@ -653,29 +710,32 @@
       });
     }
 
+    const mapPins = () => mapGeometry().pins.filter(p => !mapRegion || mapGeometry().order.find(b => b.name === p.municipality).region === mapRegion);
+
     // Zoekt voor elke plaatsnaam een plek dicht bij de pin, zonder over andere namen of pins te vallen.
     function placeNames(heights, size, k) {
-      const { pins, width, height } = mapGeometry();
+      const { width } = mapGeometry(), pins = mapPins(), u = mapUnit;
+      const [vx, vy, vw, vh] = mapView;
       const ruler = document.createElement('canvas').getContext('2d');
-      ruler.font = `700 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+      ruler.font = `700 ${size * 8}px ${getComputedStyle(document.body).fontFamily}`;
       const high = size * 1.05;
       const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
       const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-      const fixed = pins.map(p => { const x = p.base[0], y = p.base[1] - heights[p.municipality]; return [x - 2, y - 24 * k, x + 17 * k, y]; });
-      for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) {
+      const fixed = pins.map(p => { const x = p.base[0], y = p.base[1] - heights[p.municipality]; return [x - k, y - 18 * k, x + 12 * k, y]; });
+      if (!mapRegion) for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) {
         fixed.push(side === 'end' ? [width - 175, y - 16, width + 5, y + 24] : [-5, y - 16, 205, y + 24]);
       }
       for (const p of pins) {
-        const w = ruler.measureText(p.name).width + 5, x = p.base[0], y = p.base[1] - heights[p.municipality];
-        p.options = [[x + w / 2 + 18 * k, y - 17 * k, 0], [x - w / 2 - 3, y - 14 * k, 0], [x + 7 * k, y + high / 2 + 1, 1], [x + 7 * k, y - 24 * k - high / 2, 1]];
+        const w = ruler.measureText(p.name).width / 8 + 5 * u, x = p.base[0], y = p.base[1] - heights[p.municipality];
+        p.options = [[x + w / 2 + 12 * k, y - 13 * k, 0], [x - w / 2 - 2 * k, y - 10 * k, 0], [x + 5 * k, y + high / 2 + u, 1], [x + 5 * k, y - 18 * k - high / 2, 1]];
         for (let away = 8; away <= 72; away += 8) for (let turn = 0; turn < 16; turn++) {
           const angle = turn * Math.PI / 8;
-          p.options.push([x + Math.cos(angle) * (w / 2 + 6 + away), y - 12 * k + Math.sin(angle) * (high / 2 + 10 + away), 8 + away * 1.6]);
+          p.options.push([x + Math.cos(angle) * (w / 2 + (6 + away) * u), y - 9 * k + Math.sin(angle) * (high / 2 + (8 + away) * u), 8 + away * 1.6]);
         }
         p.options = p.options.map(([ox, oy, cost]) => {
           const at = box(ox, oy, w, high);
-          const out = Math.max(0, -6 - at[0]) + Math.max(0, at[2] - width - 6) + Math.max(0, -26 - at[1]) + Math.max(0, at[3] - height - 26);
-          return { x: ox, y: oy, at, cost: cost + out * 60 + fixed.reduce((sum, f) => sum + cover(at, f), 0) * 3 };
+          const out = (Math.max(0, vx + 2 - at[0]) + Math.max(0, at[2] - vx - vw + 2) + Math.max(0, vy + 4 - at[1]) + Math.max(0, at[3] - vy - vh + 4)) / u;
+          return { x: ox, y: oy, at, cost: cost + out * 60 + fixed.reduce((sum, f) => sum + cover(at, f), 0) * 3 / u / u };
         });
         p.spot = null;
       }
@@ -683,7 +743,7 @@
         let best = Infinity;
         for (const option of p.options) {
           let cost = option.cost;
-          for (const other of pins) if (other !== p && other.spot && cost < best) cost += cover(option.at, other.spot.at) * 3;
+          for (const other of pins) if (other !== p && other.spot && cost < best) cost += cover(option.at, other.spot.at) * 3 / u / u;
           if (cost < best) { best = cost; p.spot = option; }
         }
       }
@@ -752,7 +812,6 @@
       const svg = document.getElementById('mapSvg');
       const shape = mapGeometry();
       const phone = matchMedia('(max-width: 639px)').matches;
-      svg.setAttribute('viewBox', `-8 -30 ${shape.width + 16} ${shape.height + 60}`);
       const picked = list.find(m => m.name === mapSelected);
       const regions = mapData.regions.map(region => {
         const inside = list.filter(m => m.region === region.name);
@@ -761,70 +820,91 @@
       const fill = m => (m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
       const byName = new Map(list.map(m => [m.name, m]));
       const shade = (color, k) => css(color.map(v => Math.round(v * k)));
-      const big = phone ? 18 : 13.5;
       const goal = Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
       const showPins = mapChoice('mapText') === 'places';
-      const nameSize = phone ? 14.5 : 12, flag = phone ? 1.1 : 1;
+      mapView = regionView(goal);
+      // Ingezoomd is er ruimte voor iets grotere tekst.
+      mapUnit = mapView[2] / (shape.width + 16) * (mapRegion ? (phone ? 1.4 : 1.15) : 1);
+      const u = mapUnit, big = (phone ? 18 : 13.5) * u;
+      const nameSize = (phone ? 14.5 : 12) * u, flag = (phone ? 1.15 : 1) * u;
+      const pins = mapPins(), outside = name => mapRegion && name !== mapRegion;
       placeLabels(goal);
       if (showPins) placeNames(goal, nameSize, flag);
       const pinColor = isDark() ? '#ffffff' : '#111827', pinEdge = isDark() ? '#111827' : '#ffffff';
       svg.innerHTML = `
         <defs><filter id="mapBlur" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="9" /></filter></defs>
-        <g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map(d => `<path d="${d}" />`).join('')}</g>
+        <g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map((d, i) => (outside(mapData.regions[i].name) ? '' : `<path d="${d}" />`)).join('')}</g>
         ${shape.order.map(b => {
           const m = byName.get(b.name), color = fill(m), chosen = m === picked;
           return `
-        <g data-block="${m.name}" class="map-block" style="cursor:pointer">
+        <g data-block="${m.name}" class="map-block" style="${outside(m.region) ? 'opacity:.13;pointer-events:none' : 'cursor:pointer'}">
           <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
           ${[0.8, 0.66, 0.52].map(k => `<path class="wall" data-name="${m.name}" fill="${shade(color, k)}" stroke="${shade(color, k)}" stroke-width="0.6" stroke-linejoin="round" />`).join('')}
-          <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" stroke="${chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${chosen ? 4 : 1.2}" stroke-linejoin="round" />
+          <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" stroke="${chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${(chosen ? 4 : 1.2) * (mapRegion ? 0.6 : 1)}" stroke-linejoin="round" />
         </g>`;
         }).join('')}
-        ${regions.map(region => {
-          const [side, y] = REGIONS[region.name].label;
-          const x = side === 'end' ? shape.width + 2 : -2;
-          return `<text x="${x}" y="${y}" text-anchor="${side}" fill="${theme().text}" style="pointer-events:none"><tspan font-size="19" font-weight="800" fill="${REGIONS[region.name].tints[isDark() ? 1 : 3]}">${region.name}</tspan><tspan x="${x}" dy="${phone ? 20 : 18}" font-size="${phone ? 17 : 14}">${shortCount(region.streams)} · ${region.count} deelnemers</tspan></text>`;
+        ${mapRegion ? '' : regions.map(region => {
+          const [side, y] = REGIONS[region.name].label, end = side === 'end';
+          const x = end ? shape.width + 2 : -2, size = phone ? 17 : 14, dy = phone ? 20 : 18;
+          const stats = `${shortCount(region.streams)} · ${region.count} deelnemers`, color = REGIONS[region.name].tints[isDark() ? 1 : 3];
+          const glass = x + (end ? -1 : 1) * (textWidth(stats, 400, size) + 14);
+          return `<g data-region="${region.name}" class="map-region" tabindex="0" role="button" aria-label="Inzoomen op ${region.name}, ${stats}" style="cursor:pointer">
+            <title>Inzoomen op ${region.name}</title>
+            <rect x="${end ? x - 180 : x - 4}" y="${y - 20}" width="184" height="${dy + 28}" fill="transparent" />
+            <text x="${x}" y="${y}" text-anchor="${side}" fill="${theme().text}"><tspan font-size="19" font-weight="800" fill="${color}">${region.name}</tspan><tspan x="${x}" dy="${dy}" font-size="${size}">${stats}</tspan></text>
+            <circle cx="${glass.toFixed(1)}" cy="${y + dy - 5}" r="9" class="fill-surface" />
+            <path transform="translate(${glass.toFixed(1)} ${y + dy - 5})" d="M3.4 3.4L7 7M4.8 0A4.8 4.8 0 1 1 -4.8 0A4.8 4.8 0 1 1 4.8 0M-2.2 0H2.2M0 -2.2V2.2" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" />
+          </g>`;
         }).join('')}
         ${shape.order.map(b => {
           const m = byName.get(b.name);
-          if (showPins) return `<g data-label="${m.name}"></g>`;
-          return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="4" font-size="12">0</text>`)
-            : phone ? `<text y="7" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
-            : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="12" font-size="11">${m.count} dln</text>`}</g>`;
+          if (showPins || outside(m.region)) return `<g data-label="${m.name}"></g>`;
+          return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="${4 * u}" font-size="${12 * u}">0</text>`)
+            : phone ? `<text y="${7 * u}" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
+            : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="${12 * u}" font-size="${11 * u}">${m.count} dln</text>`}</g>`;
         }).join('')}
-        ${!showPins ? '' : shape.pins.map((p, i) => (p.far ? `<g data-pin="${i}"><path d="M0 0L${p.dx.toFixed(1)} ${p.dy.toFixed(1)}" stroke="${pinColor}" stroke-width="1" opacity="0.75" /></g>` : '')).join('')}
-        ${!showPins ? '' : shape.pins.map((p, i) => `
-        <g data-pin="${i}" data-place="${p.name}" class="map-flag" tabindex="0" role="button" aria-label="${p.name}: toon de inzendingen" style="cursor:pointer">
+        ${!showPins ? '' : pins.map(p => (p.far ? `<g data-pin="${shape.pins.indexOf(p)}"><path d="M0 0L${p.dx.toFixed(1)} ${p.dy.toFixed(1)}" stroke="${pinColor}" stroke-width="${u}" opacity="0.6" /></g>` : '')).join('')}
+        ${!showPins ? '' : pins.map(p => `
+        <g data-pin="${shape.pins.indexOf(p)}" data-place="${p.name}" class="map-flag" tabindex="0" role="button" aria-label="${p.name}: toon de inzendingen" style="cursor:pointer">
           <title>${p.name}: ${artists.filter(a => a.city === p.name).map(a => a.artist).join(', ')}</title>
-          <circle cx="${6 * flag}" cy="${-13 * flag}" r="${phone ? 20 : 14}" fill="transparent" />
-          <g transform="scale(${(flag * (p.name === mapPlace ? 1.45 : 1)).toFixed(2)})">
-            <path d="M0 0V-23M0 -22.5C4 -25 9 -20 15 -22.5V-12.5C9 -10 4 -15 0 -12.5Z" fill="none" stroke="${pinEdge}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M0 -22.5C4 -25 9 -20 15 -22.5V-19.17C9 -16.67 4 -21.67 0 -19.17Z" fill="#c81e1e" />
-            <path d="M0 -19.17C4 -21.67 9 -16.67 15 -19.17V-15.83C9 -13.33 4 -18.33 0 -15.83Z" fill="#facc15" />
-            <path d="M0 -15.83C4 -18.33 9 -13.33 15 -15.83V-12.5C9 -10 4 -15 0 -12.5Z" fill="#15803d" />
-            <path d="M0 0V-23" stroke="${pinColor}" stroke-width="1.7" stroke-linecap="round" />
+          <circle cx="${5 * flag}" cy="${-10 * flag}" r="${(phone ? 20 : 14) * u}" fill="transparent" />
+          <g transform="scale(${(flag * (p.name === mapPlace ? 1.35 : 1)).toFixed(3)})" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M0 0V-17M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="none" stroke="${pinEdge}" stroke-width="2.4" />
+            <path d="M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="${p.name === mapPlace ? '#dc2626' : pinColor}" />
+            <path d="M0 0V-17" stroke="${pinColor}" stroke-width="1" />
           </g>
-          <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
+          <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="${3 * u}" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
         </g>`).join('')}`;
+      showView(mapView);
       growMap(goal);
+      const zoomed = regions.find(region => region.name === mapRegion), zoomBar = document.getElementById('mapZoom');
+      zoomBar.classList.toggle('hidden', !zoomed);
+      zoomBar.classList.toggle('flex', !!zoomed);
+      document.getElementById('mapZoomText').innerHTML = zoomed ? `<strong>${zoomed.name}</strong> <span class="text-slate-600">· ${formatCount(zoomed.streams)} streams · ${zoomed.count} deelnemers</span>` : '';
       // Vlaggetjes staan soms dicht bij elkaar: neem het dichtstbijzijnde.
+      // Telefoons verschuiven een tik soms naar een element ernaast; gebruik het punt dat echt is aangeraakt.
+      let touched = null;
+      svg.onpointerdown = e => { touched = [e.clientX, e.clientY]; };
       const flagAt = e => {
-        const own = e.target.closest('g[data-place]');
-        if (!own || e.target.tagName === 'text') return own?.dataset.place;
-        const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-        const away = p => Math.hypot(p.base[0] + 7 * flag - point.x, p.base[1] - goal[p.municipality] - 14 * flag - point.y);
-        return shape.pins.reduce((a, b) => (away(b) < away(a) ? b : a)).name;
+        const [x, y] = touched || [e.clientX, e.clientY], target = document.elementFromPoint(x, y) || e.target;
+        const own = target.closest('g[data-place]');
+        if (!own || target.tagName === 'text') return own?.dataset.place;
+        const point = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+        const away = p => Math.hypot(p.base[0] + 5 * flag - point.x, p.base[1] - goal[p.municipality] - 13.5 * flag - point.y);
+        return pins.reduce((a, b) => (away(b) < away(a) ? b : a)).name;
       };
       svg.onclick = e => {
-        const place = flagAt(e);
-        if (place) selectPlace(place);
+        const place = flagAt(e), region = e.target.closest('g[data-region]')?.dataset.region;
+        if (region) zoomRegion(region);
+        else if (place) selectPlace(place);
         else if (e.target.dataset.name) selectMunicipality(e.target.dataset.name);
         else if (mapPlace) closePlace();
       };
       svg.onkeydown = e => {
-        const place = e.target.closest('g[data-place]')?.dataset.place;
-        if (!place || (e.key !== 'Enter' && e.key !== ' ')) return;
+        const place = e.target.closest('g[data-place]')?.dataset.place, region = e.target.closest('g[data-region]')?.dataset.region;
+        if ((!place && !region) || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.preventDefault();
+        if (region) return zoomRegion(region, true);
         selectPlace(place);
         document.querySelector('#mapPopup a')?.focus({ preventScroll: true });
       };
@@ -841,10 +921,12 @@
 
       const sorted = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
       const table = sorted.filter(m => m.count);
+      // Balkje in de regiokleur achter elke rij, naar de gekozen maat (streams of deelnemers).
+      const bar = m => `${REGIONS[m.region].tints[2]}${isDark() ? '4d' : '38'}`;
       const empty = sorted.filter(m => !m.count).map(m => m.name);
       document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
       document.getElementById('mapTable').innerHTML = table.map(m => `
-        <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100' : ''}">
+        <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100 font-semibold' : ''}" style="background-image:linear-gradient(${bar(m)},${bar(m)});background-size:${(share(m) * 100).toFixed(1)}% 100%;background-repeat:no-repeat">
           <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
           <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${REGIONS[m.region].tints[2]}"></span>${m.region}</td>
           <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
@@ -922,7 +1004,7 @@
       </div>`;
 
     const SOURCES = {
-      youtube: { name: 'YouTube', color: 'text-danger', icon: '<path fill="currentColor" fill-rule="evenodd" d="M6 4.5h12A4.5 4.5 0 0 1 22.5 9v6a4.5 4.5 0 0 1-4.5 4.5H6A4.5 4.5 0 0 1 1.5 15V9A4.5 4.5 0 0 1 6 4.5zM9.8 8.3v7.4l6.2-3.7z" />' },
+      youtube: { name: 'YouTube', color: 'text-danger', icon: '<circle cx="12" cy="12" r="10.5" fill="currentColor" /><rect x="5.2" y="7.3" width="13.6" height="9.4" rx="2.8" class="fill-surface" /><path d="M10.4 9.6v4.8l4.1-2.4z" fill="currentColor" />' },
       spotify: { name: 'Spotify', color: 'text-green-800', icon: '<circle cx="12" cy="12" r="10.5" fill="currentColor" /><g class="stroke-surface" fill="none" stroke-linecap="round"><path stroke-width="2" d="M6.3 9.1c3.9-1.2 8.2-.8 11.6 1.1" /><path stroke-width="1.7" d="M6.9 12.4c3.3-.9 6.8-.5 9.7 1.1" /><path stroke-width="1.4" d="M7.5 15.5c2.7-.7 5.4-.4 7.7.9" /></g>' }
     };
     function listenLink(a, source, size) {
