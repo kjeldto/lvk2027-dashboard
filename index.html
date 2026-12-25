@@ -749,9 +749,9 @@
         ${!showPins ? '' : shape.pins.map((p, i) => `
         <g data-pin="${i}" style="cursor:pointer">
           <title>${p.name}: ${artists.filter(a => a.city === p.name).map(a => a.artist).join(', ')}</title>
-          <path data-name="${p.municipality}" d="M0 0C-1.5 -4 -5 -6.5 -5 -10.5A5 5 0 1 1 5 -10.5C5 -6.5 1.5 -4 0 0Z" fill="${pinColor}" stroke="${pinEdge}" stroke-width="1.2" />
+          <path data-name="${p.opens || p.municipality}" d="M0 0C-1.5 -4 -5 -6.5 -5 -10.5A5 5 0 1 1 5 -10.5C5 -6.5 1.5 -4 0 0Z" fill="${pinColor}" stroke="${pinEdge}" stroke-width="1.2" />
           <circle cy="-10.5" r="1.9" fill="${pinEdge}" style="pointer-events:none" />
-          <text data-name="${p.municipality}" x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
+          <text data-name="${p.opens || p.municipality}" x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
         </g>`).join('')}`;
       growMap(goal);
       svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
