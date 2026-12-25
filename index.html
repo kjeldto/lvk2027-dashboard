@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>51e LVK (2027) Dashboard</title>
+  <title>51e LVK 2027 Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -11,7 +11,7 @@
   <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 text-white shadow">
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">51e LVK (2027) Dashboard</h1>
+        <h1 class="text-2xl font-bold tracking-tight">51e LVK 2027 Tracker</h1>
         <p class="text-sm text-white/90">60 halvefinalisten • Inclusief vervanger #52 Timo &amp; Dave (Nieuwstadt)</p>
       </div>
       <div class="flex flex-wrap gap-2 text-xs font-medium">
@@ -28,8 +28,8 @@
       <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
       <button onclick="showTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Verloop</button>
       <button onclick="showTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Heatmap</button>
-      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen &amp; CSV-import</button>
       <button onclick="showTab('regions')" id="tab-regions" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
+      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
     </div>
   </nav>
 
@@ -63,8 +63,10 @@
         <table class="w-full text-sm">
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
-              <th class="py-2 pl-3 pr-2 w-14">Plaats</th>
+              <th class="py-2 pl-3 pr-2 w-14">Positie</th>
               <th class="py-2 pr-3">Artiest</th>
+              <th class="py-2 pr-3 hidden md:table-cell">Plaats van inzending</th>
+              <th class="py-2 pr-3 hidden md:table-cell">Regio</th>
               <th class="py-2 pr-3 text-right hidden sm:table-cell">YouTube</th>
               <th class="py-2 pr-3 text-right hidden sm:table-cell">Spotify</th>
               <th class="py-2 pr-3 text-right">Totaal</th>
@@ -73,7 +75,7 @@
           <tbody id="standingsBody"></tbody>
         </table>
       </div>
-      <p class="text-xs text-slate-600">Dit is een stand op basis van YouTube-weergaven en Spotify-streams, geen officiële LVK-uitslag. Groei is het verschil met de vorige meting van dezelfde bron. Pijltjes tonen de verandering in plaats sinds de vorige YouTube-meting.</p>
+      <p class="text-xs text-slate-600">Dit is een stand op basis van YouTube-weergaven en Spotify-streams, geen officiële LVK-uitslag. Groei is het verschil met de vorige meting van dezelfde bron. Pijltjes tonen de verandering in positie sinds de vorige YouTube-meting.</p>
     </section>
 
     <!-- OVERVIEW -->
@@ -127,7 +129,7 @@
       <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
-          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Tik op een gemeente voor de nummers.</p>
+          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Dikke lijnen scheiden Noord-, Midden- en Zuid-Limburg. Tik op een gemeente voor de nummers.</p>
         </div>
         <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="streams">Kleur op streams</option>
@@ -148,7 +150,7 @@
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-sm">
               <thead class="border-b border-slate-200 text-slate-600 text-left">
-                <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
+                <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-2 hidden sm:table-cell">Regio</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
               </thead>
               <tbody id="mapTable"></tbody>
             </table>
@@ -160,16 +162,6 @@
 
     <!-- SOURCES -->
     <section id="panel-sources" class="hidden space-y-4">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
-        <h2 class="text-lg font-bold">Spotify CSV-merge &amp; snapshots.json exporteren</h2>
-        <p class="text-sm text-slate-600">Plak regels in het formaat <code>date,number,spotify</code> (bijv. <code>2026-12-24,52,8500</code>). Bestaande YouTube-cijfers op dezelfde datum blijven behouden.</p>
-        <textarea id="csvInput" rows="5" placeholder="2026-12-24,22,14200&#10;2026-12-24,52,8500" class="w-full border border-slate-300 rounded-lg p-3 text-sm font-mono"></textarea>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="mergeCsv()" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">CSV samenvoegen</button>
-          <button onclick="downloadSnapshots()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-semibold">Download snapshots.json</button>
-        </div>
-        <p id="csvStatus" class="text-sm text-slate-700"></p>
-      </div>
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
         <h3 class="font-bold mb-3">Overzicht bronnen &amp; MyStreamCount-links</h3>
         <table class="w-full text-sm text-left">
@@ -231,15 +223,6 @@
       try {
         const resM = await fetch('./data/gemeenten.json', { cache: 'no-cache' });
         if (resM.ok) mapData = await resM.json();
-      } catch (e) {}
-      // Zelf ingevoerde Spotify-cijfers vullen alleen aan; cijfers van de server gaan voor.
-      try {
-        for (const row of JSON.parse(localStorage.getItem('lvk2027_snapshots')) || []) {
-          if (!Number.isFinite(row.spotify)) continue;
-          const existing = snapshots.find(s => s.date === row.date && s.number === row.number);
-          if (!existing) snapshots.push({ date: row.date, number: row.number, youtube: null, spotify: row.spotify });
-          else if (!Number.isFinite(existing.spotify)) existing.spotify = row.spotify;
-        }
       } catch (e) {}
       if (finalistsKnown()) {
         const group = document.getElementById('standingsGroup');
@@ -373,11 +356,14 @@
             <td class="py-2.5 pr-3">
               <div class="font-semibold">${a.artist}</div>
               <div class="text-slate-600">${a.title}</div>
+              <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
               <div class="sm:hidden text-xs mt-1 space-y-0.5">
                 <div>${sourceCell('youtube', r.youtube, true)}</div>
                 <div>${sourceCell('spotify', r.spotify, true)}</div>
               </div>
             </td>
+            <td class="py-2.5 pr-3 hidden md:table-cell">${a.city}</td>
+            <td class="py-2.5 pr-3 hidden md:table-cell">${a.region}</td>
             <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
             <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
             <td class="py-2.5 pr-3 text-right tabular-nums">
@@ -385,7 +371,7 @@
               ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
             </td>
           </tr>`;
-      }).join('') || '<tr><td colspan="5" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
     }
 
     // Eén tint, van licht (weinig) naar donker (veel).
@@ -431,24 +417,34 @@
 
       const svg = document.getElementById('mapSvg');
       svg.setAttribute('viewBox', `0 0 ${mapData.width} ${mapData.height}`);
-      const ordered = [...list].sort((x, y) => (x.name === mapSelected) - (y.name === mapSelected)); // gekozen gemeente bovenop
-      svg.innerHTML = ordered.map(m => `
-        <path d="${m.path}" fill="${m.count ? heatColor(share(m)) : '#e7e7e7'}" stroke="${m.name === mapSelected ? '#191919' : '#ffffff'}"
-          stroke-width="${m.name === mapSelected ? 3 : 1.5}" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
+      const picked = list.find(m => m.name === mapSelected);
+      const regions = mapData.regions.map(region => {
+        const inside = list.filter(m => m.region === region.name);
+        return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
+      });
+      svg.innerHTML = list.map(m => `
+        <path d="${m.path}" fill="${m.count ? heatColor(share(m)) : '#e7e7e7'}" stroke="#ffffff"
+          stroke-width="1.5" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
           <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
-        </path>`).join('') + list.map(m => `
+        </path>`).join('') + regions.map(region => `
+        <path d="${region.path}" fill="none" stroke="#191919" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
+        <text x="${region.label[0]}" y="${region.label[1]}" text-anchor="middle" fill="#191919">
+          <tspan x="${region.label[0]}" font-size="17" font-weight="700">${region.name}</tspan>
+          <tspan x="${region.label[0]}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan>
+          <tspan x="${region.label[0]}" dy="15" font-size="13">${region.count} deelnemers</tspan>
+        </text>`).join('') + (picked ? `
+        <path d="${picked.path}" fill="none" stroke="#fbb315" stroke-width="4" stroke-linejoin="round" style="pointer-events:none" />` : '') + list.map(m => `
         <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${m.count && share(m) > 0.45 ? '#ffffff' : '#191919'}" style="pointer-events:none">
           ${m.count ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
             : `<tspan x="${m.label[0]}" dy="5">0</tspan>`}
         </text>`).join('');
       svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
 
-      const chosenOne = list.find(m => m.name === mapSelected);
-      document.getElementById('mapDetail').innerHTML = !chosenOne
+      document.getElementById('mapDetail').innerHTML = !picked
         ? '<p class="text-slate-600">Tik op een gemeente op de kaart of in de tabel om de deelnemers te zien.</p>'
-        : `<h3 class="text-base font-bold">${chosenOne.name}</h3>
-           <p class="text-slate-600">${formatCount(chosenOne.streams)} streams · ${chosenOne.count} ${chosenOne.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
-           <ul class="mt-2 divide-y divide-slate-100">${chosenOne.acts.map(r => `
+        : `<h3 class="text-base font-bold">${picked.name}</h3>
+           <p class="text-slate-600">${picked.region} · ${formatCount(picked.streams)} streams · ${picked.count} ${picked.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
+           <ul class="mt-2 divide-y divide-slate-100">${picked.acts.map(r => `
              <li class="py-1.5 flex justify-between gap-3"><span><span class="font-semibold">${r.artist.artist}</span> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
              <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
 
@@ -456,6 +452,7 @@
       document.getElementById('mapTable').innerHTML = table.map(m => `
         <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100' : ''}">
           <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
+          <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell">${m.region}</td>
           <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
           <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
         </tr>`).join('');
@@ -518,6 +515,9 @@
             <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
             ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2 mt-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
           </div>
+          ${available(a, 'spotify')
+            ? `<a href="${a.spotifyUrl}" target="_blank" rel="noopener" aria-label="Luister naar ${a.title} van ${a.artist} op Spotify" class="self-start text-sm font-semibold text-green-800 underline py-1">Luister op Spotify</a>`
+            : '<span class="text-sm text-slate-500 py-1">Niet op Spotify</span>'}
         </div>
       `).join('');
     }
@@ -544,40 +544,6 @@
           <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-700 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
         </tr>
       `).join('');
-    }
-
-    function mergeCsv() {
-      const lines = document.getElementById('csvInput').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      let count = 0;
-      for (const line of lines) {
-        const [date, numStr, spStr] = line.split(',').map(s => s.trim());
-        const number = Number(numStr);
-        const spotify = Number(spStr);
-        if (!date || !number || Number.isNaN(spotify)) continue;
-        const idx = snapshots.findIndex(s => s.date === date && s.number === number);
-        if (idx >= 0) {
-          snapshots[idx].spotify = spotify;
-        } else {
-          snapshots.push({ date, number, youtube: null, spotify });
-        }
-        count++;
-      }
-      localStorage.setItem('lvk2027_snapshots', JSON.stringify(snapshots));
-      document.getElementById('csvStatus').textContent = `${count} regel(s) samengevoegd in deze browser. Klik op "Download snapshots.json" om het bestand voor GitHub op te slaan.`;
-      renderStandings();
-      renderMap();
-      renderSources();
-      renderStreamsChart();
-    }
-
-    function downloadSnapshots() {
-      const blob = new Blob([JSON.stringify(snapshots, null, 2) + '\n'], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'snapshots.json';
-      a.click();
-      URL.revokeObjectURL(url);
     }
 
     function renderStreamsChart() {
