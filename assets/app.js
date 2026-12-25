@@ -1373,7 +1373,7 @@ function renderReleaseMonths() {
       const place = i ? '' : `style="grid-column-start:${(start.getUTCDay() + 6) % 7 + 1}"`;
       const ring = d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
       if (event) return `<div ${place} title="${event.name}" class="aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs sm:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
-      if (!list.length) return `<div ${place} class="aspect-square rounded-lg p-1 text-xs text-slate-500 bg-slate-100/60 ${ring}">${i + 1}</div>`;
+      if (!list.length) return `<div ${place} class="aspect-square rounded-lg p-1 text-xs text-slate-600 bg-slate-100/60 ${ring}">${i + 1}</div>`;
       const shown = list.slice(0, 4);
       return `<button type="button" ${place} onclick="showDay('${d}')" aria-label="${weekDay(d)}: ${list.map(r => r.artist.artist).join(', ')}" class="relative aspect-square rounded-lg overflow-hidden shadow hover:scale-110 hover:z-10 focus-visible:z-10 transition-transform ${ring}">
         <span class="absolute inset-0 grid gap-px ${shown.length > 1 ? 'grid-cols-2' : ''} ${shown.length > 2 ? 'grid-rows-2' : ''}">${shown.map((r, k) => `<span class="${shown.length === 3 && !k ? 'row-span-2' : ''} overflow-hidden relative"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-square" style="${coverStyle(r.artist)}"></span></span>`).join('')}</span>
