@@ -74,6 +74,7 @@ async function loadData() {
   const [a, s, u] = await Promise.all(earlyData);
   artists = a || [];
   snapshots = s || [];
+  updateParty();
   renderBackdrop();
   updated = u || {};
   if (ARTIST) {
@@ -1445,9 +1446,110 @@ function countdown(event) {
 function startCountdowns() {
   const box = document.getElementById('countdowns');
   const timers = box.querySelectorAll('[role=timer]');
-  const tick = () => EVENTS.forEach((e, i) => { timers[i].textContent = countdown(e); });
+  const tick = () => {
+    EVENTS.forEach((e, i) => { timers[i].textContent = countdown(e); });
+    updateParty();
+  };
   tick();
   setInterval(tick, 1000);
+}
+
+// ---- De site viert mee: podium op de avond van een (halve) finale, confetti voor de winnaar ----
+// Voorbeeld bekijken: ?voorbeeld=hf1, hf2, hf3, finale of winnaar achter het adres.
+const PREVIEW = new URLSearchParams(location.search).get('voorbeeld');
+const SHOW_BEFORE = 3600000, SHOW_AFTER = 6 * 3600000; // van een uur voor tot zes uur na de start
+let partyKey = '';
+
+function partyNow() {
+  const preview = { hf1: 0, hf2: 1, hf3: 2, finale: 3 }[PREVIEW];
+  if (preview !== undefined) return { event: EVENTS[preview], started: true };
+  if (PREVIEW === 'winnaar') {
+    // Er is nog geen uitslag: het voorbeeld gebruikt het eerste nummer van de lijst.
+    return artists.length ? { winner: artists.find(a => a.winner === true) ?? artists[0] } : null;
+  }
+  const event = EVENTS.find(e => Date.now() >= Date.parse(e.start) - SHOW_BEFORE && Date.now() < Date.parse(e.start) + SHOW_AFTER);
+  const winner = artists.find(a => a.winner === true);
+  if (winner) return { winner };
+  return event ? { event, started: Date.now() >= Date.parse(event.start) } : null;
+}
+
+// Vier opvallende kleuren uit het hoesje van de winnaar.
+async function coverColors(a) {
+  try {
+    const image = new Image();
+    image.src = `assets/share/covers.jpg?v=${document.getElementById('panel-releases').dataset.covers}`;
+    await image.decode();
+    const canvas = document.createElement('canvas'), size = 24, i = artists.indexOf(a), tile = image.width / 10;
+    canvas.width = canvas.height = size;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, (i % 10) * tile, Math.floor(i / 10) * tile, tile, tile, 0, 0, size, size);
+    const { data } = context.getImageData(0, 0, size, size), hues = new Map();
+    for (let p = 0; p < data.length; p += 4) {
+      const [r, g, b] = [data[p], data[p + 1], data[p + 2]].map(v => v / 255), max = Math.max(r, g, b), range = max - Math.min(r, g, b);
+      if (range < 0.18) continue; // grijs, zwart en wit tellen niet mee
+      const hue = (max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4) * 60;
+      const key = Math.round(hue / 30) % 12;
+      hues.set(key, (hues.get(key) ?? 0) + range);
+    }
+    const best = [...hues].sort((x, y) => y[1] - x[1]).slice(0, 4).map(([key]) => `hsl(${key * 30} 90% 60%)`);
+    return best.length ? [...best, '#ffffff'] : FESTIVE;
+  } catch (e) {
+    return FESTIVE;
+  }
+}
+
+const confettiRain = (count, colors, seconds, loop) => [...Array(count)].map((_, i) =>
+  `<i style="left:${(noise(i + 3) * 100).toFixed(1)}%;background:${colors[i % colors.length]};--turn:${Math.round(noise(i + 40) * 1440 - 720)}deg;--drift:${Math.round(noise(i + 80) * 120 - 60)}px;animation-duration:${(seconds * (0.6 + noise(i + 70) * 0.6)).toFixed(1)}s;animation-delay:${loop ? '-' : ''}${(noise(i + 140) * seconds * (loop ? 1 : 0.5)).toFixed(1)}s;animation-iteration-count:${loop ? 'infinite' : 1}"></i>`).join('');
+
+async function updateParty() {
+  const party = partyNow();
+  const key = !party ? '' : party.winner ? `winner-${party.winner.number}` : `${party.event.name}-${party.started}`;
+  if (key === partyKey) return;
+  partyKey = key;
+  const header = document.querySelector('header'), stage = document.getElementById('stage'), line = document.getElementById('partyLine');
+  header.classList.toggle('is-show', !!party);
+  line.classList.toggle('hidden', !party);
+  if (!party) { stage.innerHTML = ''; return; }
+  const example = PREVIEW ? '<span class="rounded bg-white text-slate-900 px-1.5 py-0.5 text-xs font-bold" style="background:#fff;color:#0f172a;text-shadow:none">Voorbeeld</span>' : '';
+  const beams = ['#fde047', '#f87171', '#ffffff', '#4ade80', '#fde047'].map((color, i) =>
+    `<b style="left:${6 + i * 22}%;--beam:${color};--from:${i % 2 ? 24 : -26}deg;--to:${i % 2 ? -22 : 20}deg;animation-duration:${5 + i * 0.8}s"></b>`).join('');
+
+  if (party.event) {
+    const { event, started } = party, final = event.name === 'Finale';
+    const time = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(event.start));
+    stage.innerHTML = `${beams}<span class="crowd"></span>`;
+    const group = final ? (finalistsKnown() ? 'finalists' : null) : event.name.slice(-1);
+    line.innerHTML = `${example}
+      ${started ? '<span class="live-dot" aria-hidden="true"></span>' : ''}<strong>${started ? 'Nu bezig' : 'Vanavond'}: ${final ? 'de finale van het LVK 2027' : event.name.toLowerCase()}</strong>${started ? '' : `<span>vanaf ${time} uur</span>`}
+      ${group && !ARTIST ? `<button type="button" onclick="showParticipants('${group}')" class="rounded-lg bg-white/20 hover:bg-white/30 px-3 py-1.5 font-semibold">Bekijk de 20 deelnemers</button>` : ''}`;
+    return;
+  }
+
+  const a = party.winner;
+  line.innerHTML = `${example}<a href="${artistPage(a)}" class="flex items-center gap-3 rounded-lg bg-white/15 hover:bg-white/25 p-2 pr-4 text-left">
+    <span class="shrink-0 w-12 h-12 rounded-md" style="${coverStyle(a)}"></span>
+    <span><span class="block text-xs font-semibold">${example ? 'Zo ziet de winnaar eruit' : 'Winnaar van het LVK 2027'}</span><strong class="block text-lg leading-tight">${a.artist}</strong><span class="block text-xs">${a.title}</span></span></a>`;
+  const colors = await coverColors(a);
+  if (partyKey !== key) return;
+  stage.innerHTML = `${beams}${confettiRain(36, colors, 7, true)}<span class="crowd"></span>`;
+  // Eén keer per bezoek over de hele pagina.
+  let seen = false;
+  try { seen = !PREVIEW && sessionStorage.getItem('lvk2027_confetti') === key; sessionStorage.setItem('lvk2027_confetti', key); } catch (e) {}
+  if (seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rain = document.createElement('div');
+  rain.className = 'confetti-rain';
+  rain.setAttribute('aria-hidden', 'true');
+  rain.innerHTML = confettiRain(140, colors, 6, false);
+  document.body.append(rain);
+  setTimeout(() => rain.remove(), 11000);
+}
+
+function showParticipants(group) {
+  groups.standings = group;
+  showGroups();
+  renderStandings();
+  showTab('standings');
+  document.getElementById('panel-standings').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function showTheme() {

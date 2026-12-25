@@ -98,3 +98,22 @@
 @keyframes string { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes burst { 0% { transform: scale(.1); opacity: 0; } 25% { transform: scale(.9); opacity: .9; } 60%, 100% { transform: scale(1.1); opacity: 0; } }
 @keyframes confetti { 0% { transform: none; opacity: .8; } 100% { transform: translateY(var(--fall)) rotate(var(--turn)); opacity: .5; } }
+
+/* Podium in de kop op de avond van een (halve) finale en na de finale. */
+#stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+header.is-show { background: linear-gradient(180deg, #0b1030, #3b1150 65%, #7a1d3f); padding-bottom: 30px; }
+#stage b { position: absolute; top: -12px; width: 190px; height: 420px; margin-left: -60px; transform-origin: 50% 0; transform: rotate(var(--from)); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); background: linear-gradient(var(--beam), transparent 75%); opacity: .3; }
+#stage i, .confetti-rain i { position: absolute; top: -16px; width: 7px; height: 12px; border-radius: 1px; opacity: 0; }
+.crowd { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='34'%3E%3Cg fill='%23070a18'%3E%3Cpath d='M0 26h220v8H0z'/%3E%3Ccircle cx='14' cy='20' r='7'/%3E%3Cpath d='M4 34q0-9 10-9t10 9zM44 34q0-11 11-11t11 11zM88 34q0-9 10-9t10 9zM128 34q0-12 12-12t12 12zM174 34q0-10 11-10t11 10z'/%3E%3Ccircle cx='55' cy='16' r='7.5'/%3E%3Ccircle cx='98' cy='20' r='7'/%3E%3Ccircle cx='140' cy='15' r='7.5'/%3E%3Ccircle cx='185' cy='18' r='7'/%3E%3Cpath d='M48 12l7-11 7 11zM178 14l3-10 4 6 4-6 3 10z'/%3E%3C/g%3E%3Cg stroke='%23070a18' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M26 30L31 9M83 30L78 8M112 30L117 7M163 30L159 9M206 30L211 10'/%3E%3C/g%3E%3C/svg%3E") repeat-x bottom; }
+.live-dot { width: 10px; height: 10px; border-radius: 50%; background: #f87171; }
+.confetti-rain { position: fixed; inset: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #stage b { animation: beam 6s ease-in-out infinite alternate; }
+  #stage i, .confetti-rain i { animation: rain linear both; }
+  .live-dot { animation: pulse 1.4s ease-in-out infinite; }
+}
+@keyframes beam { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
+@keyframes rain { 0% { transform: none; opacity: 1; } 85% { opacity: 1; } 100% { transform: translate(var(--drift), 105vh) rotate(var(--turn)); opacity: 0; } }
+#stage i { animation-name: rain-header; }
+@keyframes rain-header { 0% { transform: none; opacity: .95; } 100% { transform: translate(var(--drift), 330px) rotate(var(--turn)); opacity: .6; } }
+@keyframes pulse { 50% { opacity: .35; } }
