@@ -68,8 +68,8 @@
     "region": "Zuid-Limburg",
     "releaseDate": "14-12-2026",
     "youtubeVideoId": "https://youtu.be/cP0rBZcQj2Y?si=yAXiDznWcduYfOTv",
-    "spotifyUrl": "",
-    "myStreamCountUrl": ""
+    "spotifyUrl": "-",
+    "myStreamCountUrl": "-"
   },
   {
     "number": 7,
@@ -344,7 +344,7 @@
     "region": "Zuid-Limburg",
     "releaseDate": "9-11-2026",
     "youtubeVideoId": "https://youtu.be/MgDAy-RSGsA?si=0oznF_5Vma3edXLk",
-    "spotifyUrl": "https://open.spotify.com/intl-nl/album/7Fla9jcNufrdScm9IkZXT5?si=c4e7d00ff731439e",
+    "spotifyUrl": "https://open.spotify.com/intl-nl/track/5OQt3Rs5vcIWcIdahLXrTF?si=0372d571da6e49f4",
     "myStreamCountUrl": "https://www.mystreamcount.com/track/5OQt3Rs5vcIWcIdahLXrTF"
   },
   {
@@ -405,7 +405,7 @@
     "releaseDate": "27-11-2026",
     "youtubeVideoId": "https://youtu.be/rDwjqWnvXmg?si=YLNrithE6cA2w-gq",
     "spotifyUrl": "https://open.spotify.com/intl-nl/track/5DA6m0XsO8Rb8h6qE6J0YC?si=197faa4969314ec8",
-    "myStreamCountUrl": "https://www.mystreamcount.com/track/6Q7p0Pam6fpgQf5G77yjFK"
+    "myStreamCountUrl": "https://www.mystreamcount.com/track/5DA6m0XsO8Rb8h6qE6J0YC"
   },
   {
     "number": 35,
@@ -548,8 +548,8 @@
     "region": "Noord-Limburg",
     "releaseDate": "9-11-2026",
     "youtubeVideoId": "https://youtu.be/cZbRADeSBhc?si=1ZFiDYhKRqOiQDPH",
-    "spotifyUrl": "https://open.spotify.com/intl-nl/track/3FSSqIz4x4hSw4Fx8why3J?si=ee046f76664e4395",
-    "myStreamCountUrl": "https://www.mystreamcount.com/track/3FSSqIz4x4hSw4Fx8why3J"
+    "spotifyUrl": "https://open.spotify.com/intl-nl/track/6uykc3Z1YUOvcbBUFEJxWq?si=c9b95a764dca4e4e",
+    "myStreamCountUrl": "https://www.mystreamcount.com/track/6uykc3Z1YUOvcbBUFEJxWq"
   },
   {
     "number": 47,
@@ -607,7 +607,7 @@
     "semiFinal": 3,
     "region": "Midden-Limburg",
     "releaseDate": "7-12-2026",
-    "youtubeVideoId": "geen",
+    "youtubeVideoId": "-",
     "spotifyUrl": "https://open.spotify.com/intl-nl/track/20iaPNbdqusgX4bXKtvzPI?si=340a53d4097b4ff5",
     "myStreamCountUrl": "https://www.mystreamcount.com/track/20iaPNbdqusgX4bXKtvzPI"
   },
@@ -657,7 +657,7 @@
     "semiFinal": 3,
     "region": "Noord-Limburg",
     "releaseDate": "11-12-2026",
-    "youtubeVideoId": "geen",
+    "youtubeVideoId": "-",
     "spotifyUrl": "https://open.spotify.com/intl-nl/track/09Fassf1cmOjRl16yN5Iwt?si=b32dd5739a0a4296",
     "myStreamCountUrl": "https://www.mystreamcount.com/track/09Fassf1cmOjRl16yN5Iwt"
   },
