@@ -17,7 +17,7 @@
     {"name": "Kerkrade", "municipality": "Kerkrade", "at": [340.5, 1017.8]},
     {"name": "Kessel", "municipality": "Peel en Maas", "at": [335.7, 541.1]},
     {"name": "Landgraaf", "municipality": "Landgraaf", "at": [329.4, 974.8]},
-    {"name": "Leeuw", "municipality": "Beekdaelen", "at": [230.0, 953.6]},
+    {"name": "Leeuw", "municipality": "Kerkrade", "opens": "Beekdaelen", "at": [337.0, 995.5]},
     {"name": "Leunen", "municipality": "Venray", "at": [295.4, 314.0]},
     {"name": "Limbricht", "municipality": "Sittard-Geleen", "at": [195.1, 850.4]},
     {"name": "Maastricht", "municipality": "Maastricht", "at": [97.1, 1034.3]},
