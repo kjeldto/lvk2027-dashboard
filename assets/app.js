@@ -876,6 +876,7 @@ function renderOverview() {
             <div class="flex flex-wrap gap-1">
               <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
               <span class="text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+              ${finalBadge(a)}
             </div>
             <h3 class="font-bold leading-tight text-slate-900 mt-1 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
             <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
@@ -1198,6 +1199,10 @@ async function renderArtist() {
 }
 
 // ---- Deelname aan het LVK 2026 (bron: scorelijsten van de Stichting LVK) ----
+const medalColors = rank => ({ 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' })[rank] ?? 'bg-slate-100 text-slate-900';
+const finalBadge = a => a.lvk2026?.finalRank
+  ? `<span class="text-xs font-bold px-2 py-0.5 rounded ${medalColors(a.lvk2026.finalRank)}" title="${a.lvk2026.finalRank}e plaats in de finale van het LVK 2026">Finale 2026: ${a.lvk2026.finalRank}e</span>` : '';
+
 function lastYear(a) {
   const y = a.lvk2026;
   const box = (badge, title, text) => `
@@ -1211,7 +1216,7 @@ function lastYear(a) {
     </div>`;
   const medal = (text, colors) => `<span aria-hidden="true" class="shrink-0 grid place-content-center w-14 h-14 rounded-full text-xl font-extrabold ${colors}">${text}</span>`;
   if (!y) return box(medal('–', 'bg-slate-100 text-slate-600'), 'Niet bij de 60 halvefinalisten', 'Onder deze naam stond er in 2026 geen nummer in de halve finales.');
-  const colors = { 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' }[y.finalRank] ?? 'bg-slate-100 text-slate-900';
+  const colors = medalColors(y.finalRank);
   const semi = `${y.semiFinalRank}e van de 60 in de halve finales`;
   return y.finalRank
     ? box(medal(`${y.finalRank}e`, colors), y.finalRank === 1 ? 'Winnaar van het LVK 2026' : `${y.finalRank}e plaats in de finale`, `Met “${y.title}” · ${semi}`)
