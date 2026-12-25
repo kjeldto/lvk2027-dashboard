@@ -174,10 +174,6 @@
           <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200">
             <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
             <div class="flex flex-wrap gap-2 mt-2 mb-3">
-              <div role="radiogroup" aria-label="Hoogte en kleur op" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
-                <label class="cursor-pointer"><input type="radio" name="mapMetric" value="streams" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Streams</span></label>
-                <label class="cursor-pointer"><input type="radio" name="mapMetric" value="count" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Deelnemers</span></label>
-              </div>
               <div role="radiogroup" aria-label="Tekst op de kaart" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="places" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Plaatsnamen</span></label>
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="numbers" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Cijfers</span></label>
@@ -194,9 +190,8 @@
               <svg id="mapSvg" role="group" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
               <div id="mapPopup" role="dialog" aria-label="Inzendingen uit deze plaats" class="hidden absolute z-10 w-64 max-w-full bg-surface rounded-lg shadow-xl border border-slate-300 p-3 text-sm"></div>
             </div>
-            <p class="text-xs text-slate-600 mt-2">Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een vlaggetje voor de inzendingen uit die plaats, of op een blok voor de hele gemeente. Tik op een regionaam om in te zoomen. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
+            <p class="text-xs text-slate-600 mt-2">Tik op een regionaam om in te zoomen. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
           </div>
-          <p id="mapEmpty" class="text-xs text-slate-600 mt-2 px-1"></p>
         </div>
         <div class="space-y-4">
           <div id="mapDetail" aria-live="polite" class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
@@ -208,6 +203,7 @@
               <tbody id="mapTable"></tbody>
             </table>
           </div>
+          <p id="mapEmpty" class="text-xs text-slate-600 px-1"></p>
           <p id="mapUnplaced" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
         </div>
       </div>
@@ -801,14 +797,13 @@
         document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
         return;
       }
-      const metric = mapChoice('mapMetric');
       const list = municipalityTotals();
-      const max = Math.max(1, ...list.map(m => m[metric]));
-      const share = m => m[metric] / max;
+      const max = Math.max(1, ...list.map(m => m.streams));
+      const share = m => m.streams / max;
 
       document.getElementById('mapScale').style.background = `linear-gradient(to right, ${[0, .25, .5, .75, 1].map(s => css(heatColor('grey', s))).join(',')})`;
       document.getElementById('mapMin').textContent = 'Kleursterkte: weinig';
-      document.getElementById('mapMax').textContent = metric === 'count' ? `${max} deelnemers` : `${formatCount(max)} streams`;
+      document.getElementById('mapMax').textContent = `${formatCount(max)} streams`;
 
       const svg = document.getElementById('mapSvg');
       const shape = mapGeometry();
@@ -922,7 +917,7 @@
 
       const sorted = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
       const table = sorted.filter(m => m.count);
-      // Balkje in de regiokleur achter elke rij, naar de gekozen maat (streams of deelnemers).
+      // Balkje in de regiokleur achter elke rij, naar het aantal streams.
       const bar = m => `${REGIONS[m.region].tints[2]}${isDark() ? '4d' : '38'}`;
       const empty = sorted.filter(m => !m.count).map(m => m.name);
       document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
