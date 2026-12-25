@@ -95,7 +95,7 @@
         <h3 class="font-bold mb-3">Overzicht bronnen &amp; MyStreamCount-links</h3>
         <table class="w-full text-sm text-left">
           <thead class="border-b text-slate-500">
-            <tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Artiest</th><th class="py-2 pr-3">Titel</th><th class="py-2 pr-3">YouTube ID</th><th class="py-2">MyStreamCount</th></tr>
+            <tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Artiest</th><th class="py-2 pr-3">Titel</th><th class="py-2 pr-3">YouTube ID</th><th class="py-2 pr-3">Spotify-streams</th><th class="py-2">MyStreamCount</th></tr>
           </thead>
           <tbody id="sourcesTable"></tbody>
         </table>
@@ -194,6 +194,17 @@
       `).join('');
     }
 
+    function latestSpotify(a) {
+      if (!(a.spotifyUrl || '').startsWith('https://')) return '<span class="text-xs text-slate-400">Niet beschikbaar</span>';
+      const rows = snapshots.filter(s => s.number === a.number && Number.isFinite(s.spotify));
+      if (!rows.length) return '<span class="text-xs text-slate-400">Nog niet opgehaald</span>';
+      const last = rows.reduce((x, y) => (x.date > y.date ? x : y));
+      const date = last.date.split('-').reverse().join('-');
+      // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
+      const count = last.spotify === 0 ? '&lt; 1.000' : last.spotify.toLocaleString('nl-NL');
+      return `${count} <span class="text-xs text-slate-400 whitespace-nowrap">(${date})</span>`;
+    }
+
     function renderSources() {
       document.getElementById('sourcesTable').innerHTML = artists.map(a => `
         <tr class="border-b border-slate-100">
@@ -201,7 +212,8 @@
           <td class="py-2 pr-3">${a.artist}</td>
           <td class="py-2 pr-3 text-slate-600">${a.title}</td>
           <td class="py-2 pr-3 font-mono text-xs">${a.youtubeVideoId || '-'}</td>
-          <td class="py-2">${a.myStreamCountUrl ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-700 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Nog niet ingevuld</span>'}</td>
+          <td class="py-2 pr-3">${latestSpotify(a)}</td>
+          <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-700 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
         </tr>
       `).join('');
     }

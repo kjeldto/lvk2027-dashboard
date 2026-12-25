@@ -1,0 +1,44 @@
+name: Dagelijkse streamcijfers
+
+on:
+  schedule:
+    - cron: "17 10 * * *" # iedere dag 11:17 (winter) of 12:17 (zomer) in Nederland
+  workflow_dispatch: # knop "Run workflow"
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: fetch-stats
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Spotify-streams ophalen
+        run: node scripts/fetch-spotify.mjs
+        env:
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+      - name: Cijfers opslaan en website bijwerken
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add data
+          if git diff --cached --quiet; then
+            echo "Geen nieuwe cijfers."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Streamcijfers bijgewerkt"
+          git pull --rebase
+          git push
+          # Een push vanuit een workflow start de website-update niet altijd vanzelf.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Website-update kon niet worden gestart."
