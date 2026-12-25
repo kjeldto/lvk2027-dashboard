@@ -40,8 +40,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=0c7c9ca0" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=58a7de79" />
+  <script src="assets/app.js?v=a9b6f285" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=123107c6" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -111,13 +111,12 @@
             <p id="standingsUpdated" class="mt-0.5 text-xs text-slate-600 whitespace-pre-line"></p>
           </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:shrink-0">
-            <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="all">Alle 60</option>
-              <option value="1">Halve finale 1</option>
-              <option value="2">Halve finale 2</option>
-              <option value="3">Halve finale 3</option>
-            </select>
-            <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+            <div role="group" aria-label="Kies een halve finale" data-group="standings" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
+              <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('standings', '1')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
+              <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('standings', '2')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
+              <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('standings', '3')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
+            </div>
+            <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="flex-1 min-w-36 sm:flex-none bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
               <option value="total">Stand op totaal</option>
               <option value="perDay">Gemiddeld per dag</option>
               <option value="youtube">Stand op YouTube</option>
@@ -151,11 +150,10 @@
     <!-- OVERVIEW -->
     <section id="panel-overview" class="hidden space-y-4">
       <h2 class="sr-only">Deelnemers</h2>
-      <div role="radiogroup" aria-label="Kies een halve finale" class="grid grid-cols-2 sm:flex gap-2">
-        <label class="cursor-pointer"><input type="radio" name="filterHF" value="all" onchange="renderOverview()" class="peer sr-only" checked /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Alle</span></label>
-        <label class="cursor-pointer"><input type="radio" name="filterHF" value="1" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 1</span></label>
-        <label class="cursor-pointer"><input type="radio" name="filterHF" value="2" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 2</span></label>
-        <label class="cursor-pointer"><input type="radio" name="filterHF" value="3" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 3</span></label>
+      <div role="group" aria-label="Kies een halve finale" data-group="overview" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
+        <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('overview', '1')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
+        <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('overview', '2')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
+        <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('overview', '3')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
       </div>
       <div id="overviewList" class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4"></div>
     </section>
