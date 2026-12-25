@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="nl" data-artist="4">
+<head>
+  <meta charset="UTF-8" />
+  <base href="../../" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- deel:start -->
+  <title>Manon &amp; Bart – Dèt geveul | LVK Monitor</title>
+  <meta name="description" content="Positie 45 van 60 met 5.019 streams op 25 december. Bekijk de actuele stand en het verloop." />
+  <link rel="canonical" href="https://www.lvkmonitor.nl/deelnemer/manon-en-bart/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LVK Monitor" />
+  <meta property="og:locale" content="nl_NL" />
+  <meta property="og:title" content="Manon &amp; Bart – Dèt geveul | LVK Monitor" />
+  <meta property="og:description" content="Positie 45 van 60 met 5.019 streams op 25 december. Bekijk de actuele stand en het verloop." />
+  <meta property="og:url" content="https://www.lvkmonitor.nl/deelnemer/manon-en-bart/" />
+  <meta property="og:image" content="https://www.lvkmonitor.nl/assets/share/manon-en-bart.jpg?v=da072716" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- deel:einde -->
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#b91c1c" />
+  <script>
+    // Vóór het tekenen van de pagina, zodat er geen lichte flits te zien is.
+    // Zonder eigen keuze volgt de website de instelling van het apparaat.
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    function savedTheme() {
+      try { return localStorage.getItem('lvk2027_theme'); } catch (e) { return null; }
+    }
+    const isDark = () => document.documentElement.classList.contains('dark');
+    const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
+    applyTheme();
+  </script>
+  <link rel="stylesheet" href="assets/style.css?v=92db28e6" />
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+    <div id="backdrop" class="absolute -inset-1/4 -rotate-6 text-justify text-2xl leading-relaxed font-extrabold uppercase text-slate-900 opacity-[0.06] dark:opacity-[0.07]"><div></div></div>
+  </div>
+  <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
+        <p class="text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
+      </div>
+      <div class="ml-auto lg:ml-0 lg:order-last flex">
+        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11.5H5v9h14v-9h-1" />
+          </svg>
+        </button>
+        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="#737373" />
+            <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
+            <circle cx="12" cy="12" r="9" fill="none" stroke="#ffffff" stroke-width="2" />
+          </svg>
+        </button>
+      </div>
+      <div id="countdowns" class="w-full lg:w-auto lg:ml-auto grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
+    </div>
+  </header>
+
+  <nav class="bg-surface border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
+      <button onclick="showTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
+      <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
+      <button onclick="showTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Tracker</button>
+      <button onclick="showTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Heatmap</button>
+      <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <!-- STANDINGS -->
+    <section id="panel-standings" class="space-y-4">
+      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 id="standingsTitle" class="text-lg font-bold">Tussenstand</h2>
+            <p id="standingsUpdated" class="mt-0.5 text-xs text-slate-600 whitespace-pre-line"></p>
+          </div>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:shrink-0">
+            <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="all">Alle 60</option>
+              <option value="1">Halve finale 1</option>
+              <option value="2">Halve finale 2</option>
+              <option value="3">Halve finale 3</option>
+            </select>
+            <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+              <option value="total">Stand op totaal</option>
+              <option value="perDay">Gemiddeld per dag</option>
+              <option value="youtube">Stand op YouTube</option>
+              <option value="spotify">Stand op Spotify</option>
+              <option value="youtubeGrowth">Groei YouTube</option>
+              <option value="spotifyGrowth">Groei Spotify</option>
+            </select>
+          </div>
+        </div>
+        <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
+      </div>
+      <div class="bg-surface/50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <table class="w-full text-sm">
+          <thead class="border-b border-slate-200 text-slate-600 text-left">
+            <tr>
+              <th class="py-2 pl-3 pr-2 w-14">Positie</th>
+              <th class="py-2 pr-2 lg:pr-3">Artiest</th>
+              <th class="py-2 pr-2 lg:pr-3 hidden md:table-cell">Plaats van inzending</th>
+              <th class="py-2 pr-2 lg:pr-3 hidden md:table-cell">Regio</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">YouTube</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Spotify</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Per dag</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right">Totaal</th>
+            </tr>
+          </thead>
+          <tbody id="standingsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- OVERVIEW -->
+    <section id="panel-overview" class="hidden space-y-4">
+      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
+        <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="bg-surface flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select id="filterHF" onchange="renderOverview()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="all">Alle halve finales</option>
+          <option value="1">Halve finale 1</option>
+          <option value="2">Halve finale 2</option>
+          <option value="3">Halve finale 3</option>
+        </select>
+      </div>
+      <div id="overviewList" class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- STREAMS -->
+    <section id="panel-streams" class="hidden space-y-4">
+      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="streamsTitle" class="text-lg font-bold">Verloop per dag</h2>
+            <p id="streamsHint" class="text-sm text-slate-600"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="metricSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="total">Totaal</option>
+              <option value="youtube">YouTube-weergaven</option>
+              <option value="spotify">Spotify-streams</option>
+            </select>
+            <select id="presetSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="top">Top 10</option>
+              <option value="own">Zelf kiezen</option>
+            </select>
+          </div>
+        </div>
+        <div id="chartPicker" class="hidden max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-1 text-sm"></div>
+        <div id="streamsLayout" class="grid grid-cols-1 gap-x-8 gap-y-4">
+          <div id="chartBox" class="hidden relative min-w-0 h-80 sm:h-[480px] lg:col-span-2"><canvas id="streamsChart" role="img" aria-label="Lijngrafiek van de streams per dag"></canvas></div>
+          <ol id="streamsList" class="min-w-0"></ol>
+        </div>
+        <p id="streamsEmptyNote" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 hidden">Voor deze keuze zijn nog geen cijfers.</p>
+      </div>
+    </section>
+
+    <!-- HEATMAP -->
+    <section id="panel-map" class="hidden space-y-4">
+      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
+          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Elke regio heeft een eigen kleur. Tik op een gemeente voor de nummers.</p>
+        </div>
+        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="streams">Kleur op streams</option>
+          <option value="count">Kleur op deelnemers</option>
+        </select>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-4 items-start">
+        <div class="bg-surface/50 p-3 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
+            <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
+          </div>
+          <svg id="mapSvg" role="img" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
+          <p class="text-xs text-slate-600 mt-2">In elke gemeente: streams en daaronder het aantal deelnemers (dln). k = duizend. Grenzen: Kadaster via PDOK.</p>
+        </div>
+        <div class="space-y-4">
+          <div id="mapDetail" aria-live="polite" class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
+          <div class="bg-surface/50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <table class="w-full text-sm">
+              <thead class="border-b border-slate-200 text-slate-600 text-left">
+                <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-2 hidden sm:table-cell">Regio</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
+              </thead>
+              <tbody id="mapTable"></tbody>
+            </table>
+          </div>
+          <p id="mapUnplaced" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Eén deelnemer; alleen op deelnemer/<slug>/, gemaakt door scripts/build-pages.mjs -->
+    <section id="panel-artist" class="hidden space-y-4"></section>
+
+    <!-- SOURCES -->
+    <section id="panel-sources" class="hidden space-y-4">
+      <div class="bg-surface/50 p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+        <h3 class="font-bold mb-3">Overzicht bronnen &amp; MyStreamCount-links</h3>
+        <table class="w-full text-sm text-left">
+          <thead class="border-b text-slate-500">
+            <tr><th class="py-2 pr-3">#</th><th class="py-2 pr-3">Artiest</th><th class="py-2 pr-3">Titel</th><th class="py-2 pr-3">YouTube ID</th><th class="py-2 pr-3">Spotify ID</th><th class="py-2">MyStreamCount</th></tr>
+          </thead>
+          <tbody id="sourcesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 pb-8 text-xs text-slate-600">
+    Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. 2026
+    <p class="mt-1">Voor contact zie Instagram</p>
+  </footer>
+
+  <dialog id="shareDialog" aria-label="Delen" onclick="if (event.target === this) this.close()" class="w-72 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
+    <div class="p-4 space-y-2 text-sm font-semibold">
+      <h2 class="text-lg font-bold">Delen</h2>
+      <a id="shareWhatsapp" target="_blank" rel="noopener" class="block rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">WhatsApp</a>
+      <a id="shareFacebook" target="_blank" rel="noopener" class="block rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">Facebook</a>
+      <button id="shareCopy" type="button" class="block w-full text-left rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">Link kopiëren</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="block w-full rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Sluiten</button>
+    </div>
+  </dialog>
+
+  <script>
+    let artists = [];
+    let snapshots = [];
+    let streamsChart = null;
+
+    // Acht goed te onderscheiden kleuren; daarna dezelfde kleuren met een streeplijn.
+    const THEMES = {
+      light: {
+        lines: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+        text: '#191919', muted: '#666666', grid: '#e7e7e7', surface: '#ffffff'
+      },
+      // Op een donkere achtergrond valt licht het meest op: daar is lichter dus meer.
+      dark: {
+        lines: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+        text: '#f1f5f9', muted: '#b0bed0', grid: '#334155', surface: '#172033'
+      }
+    };
+    const theme = () => THEMES[isDark() ? 'dark' : 'light'];
+    const DASHES = [[], [7, 4], [2, 3]];
+    const MAX_LINES = THEMES.light.lines.length * DASHES.length;
+    let chosen = new Set();
+    const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
+    let mapData = null;
+    let mapSelected = null;
+    let updated = {};
+
+    // De namen worden herhaald tot het hele scherm gevuld is, ook op grote monitoren; namen breken niet af.
+    function renderBackdrop() {
+      if (!artists.length) return;
+      const box = document.getElementById('backdrop');
+      const text = box.firstElementChild;
+      const names = artists.map(a => a.artist.replaceAll(' ', '\u00a0')).join('  •  ') + '  •  ';
+      if (!text.textContent) text.textContent = names.repeat(4);
+      for (let i = 0; i < 20 && text.offsetHeight < box.clientHeight + 80; i++) {
+        text.textContent += names.repeat(Math.max(1, Math.ceil(text.textContent.length / names.length * (box.clientHeight + 80 - text.offsetHeight) / text.offsetHeight)));
+      }
+    }
+    addEventListener('resize', renderBackdrop);
+
+    async function loadData() {
+      // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
+      const load = file => fetch(`./data/${file}.json`, { cache: 'no-cache' }).then(res => (res.ok ? res.json() : null)).catch(() => null);
+      const [a, s, m, u] = await Promise.all([load('artists'), load('snapshots'), load('gemeenten'), load('updated')]);
+      artists = a || [];
+      snapshots = s || [];
+      renderBackdrop();
+      mapData = m;
+      updated = u || {};
+      if (ARTIST) {
+        renderArtist();
+        return;
+      }
+      if (finalistsKnown()) {
+        const group = document.getElementById('standingsGroup');
+        group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
+        group.value = 'finalists';
+      }
+      renderStandings();
+      renderMap();
+      renderChartPicker();
+      renderOverview();
+      renderSources();
+      if (!document.getElementById('panel-streams').classList.contains('hidden')) renderStreamsChart();
+    }
+
+    const formatDate = d => d.split('-').reverse().join('-');
+    const formatCount = n => n.toLocaleString('nl-NL');
+    const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    const seasonOver = () => today() > LAST_DAY;
+    const finalistsKnown = () => artists.filter(a => a.finalist === true).length === 20;
+
+    const available = (a, source) =>
+      source === 'youtube' ? !!a.youtubeVideoId && a.youtubeVideoId !== '-' : (a.spotifyUrl || '').startsWith('https://');
+
+    // Alle echte metingen van een nummer bij één bron, oudste eerst.
+    const readings = (a, source) => snapshots
+      .filter(s => s.number === a.number && Number.isFinite(s[source]))
+      .map(s => ({ date: s.date, value: s[source] }))
+      .sort((x, y) => x.date.localeCompare(y.date));
+
+    const releaseDate = a => {
+      const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(a.releaseDate || '');
+      return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+    };
+    // Dagen vanaf de release tot een meting; op de releasedag zelf telt het als één dag.
+    const daysOnline = (a, date) => Math.max(1, Math.round((Date.parse(date) - Date.parse(releaseDate(a))) / 86400000));
+
+    function standing(a) {
+      const result = { artist: a };
+      for (const source of ['youtube', 'spotify']) {
+        const list = available(a, source) ? readings(a, source) : [];
+        const last = list.at(-1);
+        const previous = list.at(-2);
+        result[source] = {
+          available: available(a, source), list, last,
+          growth: last && previous ? last.value - previous.value : null, previous
+        };
+      }
+      const { youtube, spotify } = result;
+      const known = [youtube, spotify].filter(s => s.last);
+      result.total = known.length ? known.reduce((sum, s) => sum + s.last.value, 0) : null;
+      // Per bron delen door de dagen tot de eigen meting, zodat een ouder cijfer eerlijk meetelt.
+      const released = known.length && releaseDate(a);
+      result.perDay = released ? Math.round(known.reduce((sum, s) => sum + s.last.value / daysOnline(a, s.last.date), 0)) : null;
+      result.days = released ? daysOnline(a, known.map(s => s.last.date).sort().at(-1)) : null;
+      result.provisional = [youtube, spotify].some(s => s.available && !s.last) ||
+        !!(youtube.last && spotify.last && spotify.last.date < youtube.last.date);
+      return result;
+    }
+
+    // Stand op een eerdere dag. Was een bron toen nog onbekend, dan telt de eerste bekende
+    // meting, zodat een nieuw opgehaald cijfer geen schijnbare sprong veroorzaakt.
+    function valueOn(row, metric, date) {
+      const at = source => {
+        const list = row[source].list;
+        return (list.filter(r => r.date <= date).at(-1) || list[0])?.value ?? null;
+      };
+      if (metric !== 'total') return at(metric);
+      const values = [at('youtube'), at('spotify')].filter(v => v !== null);
+      return values.length ? values.reduce((x, y) => x + y, 0) : null;
+    }
+
+    const currentValue = (row, metric) =>
+      metric === 'total' ? row.total :
+      metric === 'perDay' ? row.perDay :
+      metric.endsWith('Growth') ? row[metric.replace('Growth', '')].growth :
+      row[metric].last?.value ?? null;
+
+    function ranks(rows, value) {
+      const values = rows.map(value).filter(v => v !== null);
+      return new Map(rows.map(row => {
+        const v = value(row);
+        return [row.artist.number, v === null ? null : 1 + values.filter(x => x > v).length];
+      }));
+    }
+
+    function sourceCell(source, data, compact) {
+      const name = compact ? `${source === 'youtube' ? 'YouTube' : 'Spotify'}: ` : '';
+      if (!data.last) return `<span class="text-slate-500" title="${data.available ? 'Nog niet opgehaald' : 'Niet beschikbaar'}">${name}–</span>`;
+      // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
+      const count = source === 'spotify' && data.last.value === 0 ? '&lt; 1.000' : formatCount(data.last.value);
+      const growth = data.growth === null ? '' :
+        `<span class="${data.growth > 0 ? 'text-green-800' : 'text-slate-500'}" title="Sinds ${formatDate(data.previous.date)}">${data.growth > 0 ? '+' : ''}${formatCount(data.growth)}</span>`;
+      return compact
+        ? `<span class="text-slate-700">${name}${count}</span>${growth ? ` <span>(${growth})</span>` : ''}`
+        : `<div class="font-medium">${count}</div><div class="text-xs whitespace-nowrap">${growth}</div>`;
+    }
+
+    function renderStandings() {
+      const group = document.getElementById('standingsGroup').value;
+      const metric = document.getElementById('standingsSort').value;
+      const rows = artists
+        .filter(a => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group))
+        .map(standing);
+
+      const youtubeDates = [...new Set(rows.flatMap(r => r.youtube.list.map(x => x.date)))].sort();
+      const previousDate = youtubeDates.at(-2);
+      const now = ranks(rows, r => currentValue(r, metric));
+      const before = previousDate && ['total', 'youtube', 'spotify'].includes(metric) ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
+
+      const describe = (label, source) => {
+        if (!updated[source]) return `${label}: nog geen cijfers`;
+        const at = new Date(updated[source]);
+        const part = options => new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', ...options }).format(at);
+        return `${label}: bijgewerkt op ${part({ day: '2-digit', month: '2-digit', year: 'numeric' })} om ${part({ hour: '2-digit', minute: '2-digit' })} uur`;
+      };
+      const kind = seasonOver() ? 'Eindstand' : 'Tussenstand';
+      document.getElementById('standingsTitle').textContent =
+        group === 'finalists' ? `${kind} van de 20 finalisten` :
+        group === 'all' ? `${kind} van de 60 halvefinalisten` : `${kind} halve finale ${group}`;
+      document.getElementById('standingsUpdated').textContent =
+        `${describe('YouTube', 'youtube')}\n${describe('Spotify', 'spotify')}`;
+
+      const onSpotify = rows.filter(r => r.spotify.available);
+      const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
+      const note = document.getElementById('standingsNote');
+      note.classList.toggle('hidden', spotifyKnown === onSpotify.length);
+      note.textContent = `Spotify is nu bekend voor ${spotifyKnown} van de ${onSpotify.length} nummers en komt er stap voor stap bij. Tot die tijd telt bij de andere nummers alleen YouTube mee. Kies "Stand op YouTube" voor een eerlijke vergelijking.`;
+
+      const visible = [...rows]
+        .sort((x, y) => (now.get(x.artist.number) ?? Infinity) - (now.get(y.artist.number) ?? Infinity) || x.artist.number - y.artist.number);
+
+      document.getElementById('standingsBody').innerHTML = visible.map(r => {
+        const a = r.artist;
+        const rank = now.get(a.number);
+        const old = before?.get(a.number);
+        const moved = rank && old ? old - rank : 0;
+        const arrow = moved > 0 ? `<span class="text-green-800" title="Gestegen">▲${moved}</span>` :
+          moved < 0 ? `<span class="text-danger" title="Gedaald">▼${-moved}</span>` : '';
+        return `
+          <tr class="border-b border-slate-100 align-top">
+            <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
+            <td class="py-2.5 pr-2 lg:pr-3">
+              <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span></div>
+              <div class="text-slate-600">${a.title}</div>
+              <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
+              <div class="sm:hidden text-xs mt-1 space-y-0.5">
+                <div>${sourceCell('youtube', r.youtube, true)}</div>
+                <div>${sourceCell('spotify', r.spotify, true)}</div>
+              </div>
+            </td>
+            <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.city}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.region}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">
+              <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
+              ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
+            </td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums">
+              <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
+              ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
+              ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
+            </td>
+          </tr>`;
+      }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+    }
+
+    // Elke regio heeft een eigen kleur, van bijna leeg tot vol. shift schuift de regio iets
+    // los van de rest, zodat er op de kaart ruimte tussen de regio's zit.
+    const REGIONS = {
+      'Noord-Limburg': { shift: [0, -12], tints: ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'] },
+      'Midden-Limburg': { shift: [0, 0], tints: ['#ffedd5', '#fdba74', '#f97316', '#c2410c', '#7c2d12'] },
+      'Westelijke Mijnstreek': { shift: [-4, 11], tints: ['#ede9fe', '#c4b5fd', '#8b5cf6', '#6d28d9', '#4c1d95'] },
+      'Parkstad Limburg': { shift: [9, 13], tints: ['#d1fae5', '#6ee7b7', '#10b981', '#047857', '#064e3b'] },
+      'Maastricht - Mergelland': { shift: [0, 24], tints: ['#fce7f3', '#f9a8d4', '#ec4899', '#be185d', '#831843'] },
+      grey: { tints: ['#f1f5f9', '#cbd5e1', '#64748b', '#334155', '#0f172a'] }
+    };
+    const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+
+    // Hoe verder van de achtergrondkleur, hoe meer: donkerder in de lichte modus, lichter in de donkere.
+    function heatColor(region, share) {
+      const tints = REGIONS[region].tints;
+      const steps = (isDark() ? [...tints].reverse() : tints.slice(1)).map(rgb);
+      const pos = Math.min(share, 1) * (steps.length - 1);
+      const i = Math.min(Math.floor(pos), steps.length - 2);
+      return steps[i].map((v, k) => Math.round(v + (steps[i + 1][k] - v) * (pos - i)));
+    }
+    // Zonder deelnemers: alleen een zweem van de regiokleur over de achtergrond.
+    const emptyColor = region => isDark()
+      ? rgb(theme().surface).map((v, k) => Math.round(v + (rgb(REGIONS[region].tints[2])[k] - v) * 0.16))
+      : rgb(REGIONS[region].tints[0]).map(v => Math.round(v + (255 - v) * 0.35));
+    const css = color => `rgb(${color.join(',')})`;
+    // Zwart of wit, welke van de twee het meeste contrast geeft.
+    function inkOn(color) {
+      const [r, g, b] = color.map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#111111' : '#ffffff';
+    }
+
+    const shortCount = n => n >= 1000
+      ? `${(n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: n < 10000 ? 1 : 0, maximumFractionDigits: n < 10000 ? 1 : 0 })}k`
+      : String(n);
+
+    function municipalityTotals() {
+      const rows = artists.map(standing);
+      return mapData.municipalities.map(m => {
+        const acts = rows.filter(r => r.artist.municipality === m.name).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+        return { ...m, acts, count: acts.length, streams: acts.reduce((sum, r) => sum + (r.total ?? 0), 0) };
+      });
+    }
+
+    function selectMunicipality(name) {
+      mapSelected = name;
+      renderMap();
+      // Op een smal scherm staan de details onder de kaart; schuif ze in beeld.
+      document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function renderMap() {
+      if (!mapData) {
+        document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
+        return;
+      }
+      const metric = document.getElementById('mapMetric').value;
+      const list = municipalityTotals();
+      const max = Math.max(1, ...list.map(m => m[metric]));
+      const share = m => m[metric] / max;
+
+      document.getElementById('mapScale').style.background = `linear-gradient(to right, ${[0, .25, .5, .75, 1].map(s => css(heatColor('grey', s))).join(',')})`;
+      document.getElementById('mapMin').textContent = 'Kleursterkte: weinig';
+      document.getElementById('mapMax').textContent = metric === 'count' ? `${max} deelnemers` : `${formatCount(max)} streams`;
+
+      const svg = document.getElementById('mapSvg');
+      svg.setAttribute('viewBox', `-6 -14 ${mapData.width + 14} ${mapData.height + 38}`);
+      const picked = list.find(m => m.name === mapSelected);
+      const regions = mapData.regions.map(region => {
+        const inside = list.filter(m => m.region === region.name);
+        return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
+      });
+      const fill = m => (m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
+      svg.innerHTML = regions.map(region => {
+        const own = list.filter(m => m.region === region.name);
+        const [x, y] = region.label;
+        return `
+        <g transform="translate(${REGIONS[region.name].shift.join(' ')})">
+          ${own.map(m => `
+          <path d="${m.path}" fill="${css(fill(m))}" stroke="${theme().surface}" stroke-width="1.5" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
+            <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
+          </path>`).join('')}
+          <path d="${region.path}" fill="none" stroke="${REGIONS[region.name].tints[isDark() ? 1 : 3]}" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
+          ${picked?.region === region.name ? `<path d="${picked.path}" fill="none" stroke="${theme().text}" stroke-width="4.5" stroke-linejoin="round" style="pointer-events:none" />` : ''}
+          <text x="${x}" y="${y}" text-anchor="middle" fill="${theme().text}">${region.lines.map((line, i) => `<tspan x="${x}" dy="${i ? 18 : 0}" font-size="17" font-weight="700" fill="${REGIONS[region.name].tints[isDark() ? 1 : 3]}">${line}</tspan>`).join('')}<tspan x="${x}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan><tspan x="${x}" dy="15" font-size="13">${region.count} deelnemers</tspan></text>
+          ${own.map(m => `
+          <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${inkOn(fill(m))}" style="pointer-events:none">${m.count
+            ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
+            : `<tspan x="${m.label[0]}" dy="5">0</tspan>`}</text>`).join('')}
+        </g>`;
+      }).join('');
+      svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
+
+      document.getElementById('mapDetail').innerHTML = !picked
+        ? '<p class="text-slate-600">Tik op een gemeente op de kaart of in de tabel om de deelnemers te zien.</p>'
+        : `<h3 class="text-base font-bold">${picked.name}</h3>
+           <p class="text-slate-600">${picked.region} · ${formatCount(picked.streams)} streams · ${picked.count} ${picked.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
+           <ul class="mt-2 divide-y divide-slate-100">${picked.acts.map(r => `
+             <li class="py-1.5 flex justify-between gap-3"><span><a href="${artistPage(r.artist)}" class="font-semibold hover:underline">${r.artist.artist}</a> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
+             <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
+
+      const table = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
+      document.getElementById('mapTable').innerHTML = table.map(m => `
+        <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100' : ''}">
+          <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
+          <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${REGIONS[m.region].tints[2]}"></span>${m.region}</td>
+          <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
+          <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
+        </tr>`).join('');
+
+      const names = new Set(list.map(m => m.name));
+      const unplaced = artists.filter(a => !names.has(a.municipality));
+      const note = document.getElementById('mapUnplaced');
+      note.classList.toggle('hidden', unplaced.length === 0);
+      note.textContent = `Niet op de kaart, omdat de gemeente onbekend is: ${unplaced.map(a => `${a.artist} (${a.city})`).join(', ')}.`;
+    }
+
+    function renderChartPicker() {
+      document.getElementById('chartPicker').innerHTML = artists.map(a => `
+        <label class="flex gap-2"><input type="checkbox" value="${a.number}" onchange="toggleChosen(this)" /> <span>${a.artist} – ${a.title}</span></label>`).join('');
+    }
+
+    function toggleChosen(box) {
+      if (box.checked && chosen.size >= MAX_LINES) {
+        box.checked = false;
+        return;
+      }
+      if (box.checked) chosen.add(Number(box.value));
+      else chosen.delete(Number(box.value));
+      renderStreamsChart();
+    }
+
+    // Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
+    const ARTIST = Number(document.documentElement.dataset.artist) || null;
+    const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'heatmap', sources: 'bronnen' };
+    const artistPage = a => `deelnemer/${a.slug}/`;
+
+    function openFromHash() {
+      const name = Object.keys(HASHES).find(key => `#${HASHES[key]}` === location.hash);
+      if (name) showTab(name);
+    }
+
+    function showTab(name) {
+      if (ARTIST) {
+        location.href = name === 'standings' ? './' : `./#${HASHES[name]}`;
+        return;
+      }
+      history.replaceState(null, '', name === 'standings' ? location.pathname : `#${HASHES[name]}`);
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('panel-' + name).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-red-700', 'text-white');
+        b.classList.add('text-slate-700', 'hover:bg-slate-100');
+      });
+      const active = document.getElementById('tab-' + name);
+      active.classList.add('bg-red-700', 'text-white');
+      active.classList.remove('text-slate-700', 'hover:bg-slate-100');
+      if (name === 'streams') renderStreamsChart();
+    }
+
+    // Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
+    const youtubeUrl = a => /^https:\/\//.test(a.youtubeVideoId) ? a.youtubeVideoId : `https://www.youtube.com/watch?v=${a.youtubeVideoId}`;
+
+    // Overal het vierkante Spotify-hoesje (veld thumbnail), anders het beeld van de YouTube-video.
+    // Laadt er niets, dan een muzieknoot.
+    const youtubeId = a => /(?:^|[/=])([\w-]{11})(?:[?&]|$)/.exec(a.youtubeVideoId || '')?.[1];
+    const imageUrl = a => a.thumbnail || (youtubeId(a) ? `https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg` : null);
+    const thumbnail = a => `
+      <div class="relative shrink-0 w-36 max-[379px]:w-28 h-36 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
+        <span aria-hidden="true">♪</span>
+        ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+        ${a.replacedArtist ? '<span class="absolute left-1.5 top-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+      </div>`;
+
+    const listenLink = (a, source, name, url, text, color) => available(a, source)
+      ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="block text-sm leading-none font-semibold ${color} underline py-2 -my-2">${text}</a>`
+      : `<span class="text-sm leading-none text-slate-500">Geen ${name}</span>`;
+
+    function renderOverview() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const hf = document.getElementById('filterHF').value;
+      const filtered = artists.filter(a => {
+        const matchQ = (a.artist + ' ' + a.title + ' ' + a.city).toLowerCase().includes(q);
+        const matchHF = hf === 'all' || String(a.semiFinal) === hf;
+        return matchQ && matchHF;
+      });
+      // Zelfde positie als in de tussenstand van alle 60 op totaal.
+      const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
+      document.getElementById('overviewList').innerHTML = filtered.map(a => `
+        <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+          <div class="flex items-stretch justify-between gap-3">
+            <div class="min-w-0 h-36 flex flex-col justify-between">
+              <div>
+                <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+                <span class="inline-block align-top text-xs font-bold bg-red-700 text-white px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+                <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
+                <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
+                <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
+              </div>
+              <div class="flex gap-x-4">
+                ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
+                ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+              </div>
+            </div>
+            <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}" class="shrink-0">${thumbnail(a)}</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSources() {
+      document.getElementById('sourcesTable').innerHTML = artists.map(a => `
+        <tr class="border-b border-slate-100">
+          <td class="py-2 pr-3 font-medium">${a.number}</td>
+          <td class="py-2 pr-3">${a.artist}</td>
+          <td class="py-2 pr-3 text-slate-600">${a.title}</td>
+          <td class="py-2 pr-3 font-mono text-xs">${a.youtubeVideoId || '-'}</td>
+          <td class="py-2 pr-3 font-mono text-xs">${/\/track\/(\w{22})/.exec(a.spotifyUrl)?.[1] || '-'}</td>
+          <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-800 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    // De grafiekcode is groot en wordt pas geladen als iemand het verloop bekijkt.
+    let chartCode = null;
+    const loadChartCode = () => chartCode ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'assets/chart.min.js';
+      script.onload = resolve;
+      script.onerror = () => { chartCode = null; reject(new Error('Grafiekcode niet geladen')); };
+      document.head.append(script);
+    });
+
+    // Echte stand van een nummer op een dag, of null als die er (nog) niet is.
+    function pointFor(r, metric, date) {
+      const at = source => r[source].list.filter(x => x.date <= date).at(-1)?.value ?? null;
+      if (metric !== 'total') return r[metric].list.find(x => x.date === date)?.value ?? null;
+      const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
+      return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
+    }
+
+    async function renderStreamsChart() {
+      const note = document.getElementById('streamsEmptyNote');
+      try {
+        await loadChartCode();
+      } catch (e) {
+        note.textContent = 'De grafiek kon niet worden geladen. Ververs de pagina.';
+        note.classList.remove('hidden');
+        return;
+      }
+      const metric = document.getElementById('metricSelect').value;
+      const preset = document.getElementById('presetSelect').value;
+      document.getElementById('chartPicker').classList.toggle('hidden', preset !== 'own');
+      let rows = artists.map(standing);
+      if (preset === 'own') {
+        rows = rows.filter(r => chosen.has(r.artist.number));
+      } else {
+        if (finalistsKnown()) rows = rows.filter(r => r.artist.finalist === true);
+        rows = rows.filter(r => currentValue(r, metric) !== null && !(metric === 'total' && r.provisional && !(r.youtube.last && r.spotify.last)))
+          .sort((x, y) => currentValue(y, metric) - currentValue(x, metric)).slice(0, 10);
+      }
+
+      const pointOn = (r, date) => pointFor(r, metric, date);
+      const enough = count => count >= Math.max(1, rows.length / 2);
+      const measured = [...new Set(snapshots.map(s => s.date))].sort()
+        .filter(d => rows.some(r => pointOn(r, d) !== null));
+      // De lijnen beginnen op de eerste dag waarop minstens de helft van de nummers een cijfer heeft.
+      const dates = measured.slice(measured.findIndex(d => enough(rows.filter(r => pointOn(r, d) !== null).length)));
+      const lines = dates.length > 1 && enough(rows.filter(r => dates.filter(d => pointOn(r, d) !== null).length > 1).length);
+
+      note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
+      note.classList.toggle('hidden', measured.length > 0);
+      document.getElementById('streamsLayout').classList.toggle('lg:grid-cols-3', lines);
+      document.getElementById('chartBox').classList.toggle('hidden', !lines);
+      document.getElementById('streamsTitle').textContent = lines || !measured.length ? 'Verloop per dag' : `Stand op ${longDay(measured.at(-1))}`;
+      document.getElementById('streamsHint').textContent = lines
+        ? 'Wijs een nummer aan of tik erop om de lijn uit te lichten.'
+        : 'Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek met het verloop.';
+
+      if (streamsChart) streamsChart.destroy();
+      streamsChart = null;
+      renderStreamsList(rows, metric, lines);
+      if (lines) streamsChart = drawLines('streamsChart', rows, dates, pointOn);
+    }
+
+    const longDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d));
+    const shortDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
+    const lineColor = idx => theme().lines[idx % theme().lines.length];
+    const lineDash = idx => DASHES[Math.floor(idx / theme().lines.length)];
+
+    // Ranglijst onder of naast de grafiek; met lijnen is dit ook de legenda.
+    function renderStreamsList(rows, metric, lines) {
+      const list = rows.map((r, idx) => ({ r, idx, value: currentValue(r, metric) }))
+        .filter(x => x.value !== null).sort((x, y) => y.value - x.value);
+      const max = list[0]?.value || 1;
+      document.getElementById('streamsList').innerHTML = list.map(({ r, idx, value }, place) => {
+        const a = r.artist;
+        const image = `
+          <span class="relative shrink-0 ${lines ? 'w-8 h-8' : 'w-11 h-11'} rounded-md overflow-hidden bg-slate-200">
+            ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+          </span>`;
+        if (lines) return `
+          <li><button type="button" data-line="${idx}" aria-pressed="false" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-slate-100">
+            <svg viewBox="0 0 20 4" class="shrink-0 w-5 h-1" aria-hidden="true"><line x1="1" y1="2" x2="19" y2="2" stroke="${lineColor(idx)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${lineDash(idx).map(n => n * 0.8).join(' ')}" /></svg>
+            ${image}
+            <span class="flex-1 min-w-0"><span class="block font-semibold truncate">${a.artist}</span><span class="block text-xs text-slate-500 truncate">${a.title}</span></span>
+            <span class="font-semibold tabular-nums">${formatCount(value)}</span>
+          </button></li>`;
+        return `
+          <li class="flex items-center gap-3 py-2">
+            <span class="w-5 shrink-0 text-right font-bold text-slate-500 tabular-nums">${place + 1}</span>
+            ${image}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="min-w-0 truncate text-sm"><span class="font-semibold">${a.artist}</span> <span class="text-slate-500">${a.title}</span></span>
+                <span class="text-sm font-bold tabular-nums">${formatCount(value)}</span>
+              </div>
+              <div class="mt-1.5 h-2.5 rounded-full bg-slate-100"><div class="bar h-full rounded-full bg-gradient-to-r from-red-700 to-yellow-500" style="width:${Math.max(1, value / max * 100)}%"></div></div>
+            </div>
+          </li>`;
+      }).join('');
+
+      let fixed = null;
+      document.querySelectorAll('#streamsList [data-line]').forEach(button => {
+        const idx = Number(button.dataset.line);
+        button.onmouseenter = button.onfocus = () => highlightLine(idx);
+        button.onmouseleave = button.onblur = () => highlightLine(fixed);
+        button.onclick = () => {
+          fixed = fixed === idx ? null : idx;
+          document.querySelectorAll('#streamsList [data-line]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.line) === fixed)));
+          highlightLine(fixed);
+        };
+      });
+    }
+
+    // Eén lijn uitlichten: de rest wordt lichter, de gekozen lijn dikker met een zachte vulling eronder.
+    function highlightLine(active) {
+      if (!streamsChart) return;
+      streamsChart.data.datasets.forEach((d, idx) => {
+        const on = active === null || idx === active;
+        d.borderColor = d.pointBackgroundColor = on ? lineColor(idx) : `${lineColor(idx)}2e`;
+        d.borderWidth = idx === active ? 4 : 2.5;
+        d.fill = idx === active ? 'start' : false;
+        d.order = idx === active ? -1 : 0;
+      });
+      streamsChart.update('none');
+    }
+
+    function drawLines(canvas, rows, dates, pointOn) {
+      const { surface, muted, grid, text } = theme();
+      const datasets = rows.map((r, idx) => {
+        const data = dates.map(d => pointOn(r, d));
+        const last = data.findLastIndex(v => v !== null);
+        return {
+          label: r.artist.artist,
+          data,
+          borderColor: lineColor(idx),
+          backgroundColor: `${lineColor(idx)}1f`,
+          borderDash: lineDash(idx),
+          borderWidth: 2.5,
+          borderCapStyle: 'round',
+          borderJoinStyle: 'round',
+          cubicInterpolationMode: 'monotone',
+          spanGaps: true,
+          fill: rows.length === 1 ? 'start' : false,
+          clip: false,
+          // Alleen een stip op de laatste meting, met een randje in de achtergrondkleur.
+          pointRadius: data.map((v, i) => i === last ? 5 : 0),
+          pointHoverRadius: 6,
+          pointBackgroundColor: lineColor(idx),
+          pointBorderColor: surface,
+          pointHoverBorderColor: surface,
+          pointBorderWidth: 2,
+          pointHoverBorderWidth: 2
+        };
+      });
+      const guide = {
+        id: 'guide',
+        beforeDatasetsDraw(chart) {
+          const point = chart.tooltip?.getActiveElements()[0]?.element;
+          if (!point) return;
+          const { ctx, chartArea } = chart;
+          ctx.save();
+          ctx.strokeStyle = muted;
+          ctx.globalAlpha = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(point.x, chartArea.top);
+          ctx.lineTo(point.x, chartArea.bottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+      return new Chart(document.getElementById(canvas), {
+        type: 'line',
+        data: { labels: dates.map(shortDay), datasets },
+        plugins: [guide],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          locale: 'nl-NL',
+          animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 700, easing: 'easeOutCubic' },
+          layout: { padding: { top: 8, right: 10 } },
+          font: { family: getComputedStyle(document.body).fontFamily },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              itemSort: (x, y) => y.parsed.y - x.parsed.y,
+              backgroundColor: surface, borderColor: grid, borderWidth: 1, cornerRadius: 10, padding: 12, caretSize: 0, caretPadding: 12,
+              titleColor: text, bodyColor: text, titleFont: { size: 13 }, bodySpacing: 5, boxWidth: 9, boxHeight: 9, boxPadding: 6, usePointStyle: true,
+              callbacks: {
+                title: items => longDay(dates[items[0].dataIndex]),
+                label: item => `${item.dataset.label}: ${formatCount(item.parsed.y)}`,
+                labelColor: item => ({ borderColor: lineColor(item.datasetIndex), backgroundColor: lineColor(item.datasetIndex) }),
+                labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 })
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, border: { display: false }, ticks: { color: muted, maxRotation: 0, autoSkipPadding: 16, padding: 6 } },
+            y: { grid: { color: grid }, border: { display: false }, ticks: { color: muted, maxTicksLimit: 6, padding: 8, callback: v => v >= 1000 ? `${(v / 1000).toLocaleString('nl-NL')}k` : formatCount(v) } }
+          },
+          interaction: { mode: 'index', intersect: false }
+        }
+      });
+    }
+
+    let artistChart = null;
+    async function renderArtist() {
+      const rows = artists.map(standing);
+      const row = rows.find(r => r.artist.number === ARTIST);
+      const panel = document.getElementById('panel-artist');
+      if (!row) {
+        panel.innerHTML = '<p class="text-slate-600">De gegevens konden niet worden geladen. Ververs de pagina.</p>';
+        return;
+      }
+      const a = row.artist;
+      const total = r => currentValue(r, 'total');
+      const place = ranks(rows, total).get(a.number);
+      const semi = rows.filter(r => r.artist.semiFinal === a.semiFinal);
+      const semiPlace = ranks(semi, total).get(a.number);
+      const dates = [...new Set(snapshots.map(s => s.date))].sort().filter(d => pointFor(row, 'total', d) !== null);
+      const tile = (label, value, sub, strong) => `
+        <div class="rounded-xl p-4 shadow-sm border ${strong ? 'bg-red-700 border-red-700 text-white' : 'bg-surface/50 border-slate-200'}">
+          <div class="text-xs font-semibold ${strong ? '' : 'text-slate-600'}">${label}</div>
+          <div class="mt-1 text-2xl font-bold">${value}</div>
+          <div class="text-xs ${strong ? '' : 'text-slate-600'}">${sub}</div>
+        </div>`;
+      const source = (label, data) => tile(label, data.last ? (data.last.value === 0 && label === 'Spotify' ? '&lt; 1.000' : formatCount(data.last.value)) : '–',
+        data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
+
+      panel.innerHTML = `
+        <a href="./#deelnemers" class="inline-block text-sm font-semibold text-slate-700 hover:underline">← Alle deelnemers</a>
+        <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
+          <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
+            ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+          </div>
+          <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
+            <div>
+              <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • Halve finale ${a.semiFinal}</span>
+              ${a.replacedArtist ? '<span class="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+              <h2 class="mt-2 text-3xl font-bold tracking-tight">${a.artist}</h2>
+              <p class="mt-1 text-lg text-slate-700">${a.title}</p>
+              <p class="mt-1 text-sm text-slate-600">${a.city} • ${a.region}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
+              ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
+              ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="col-span-2 lg:col-span-1">${tile('Positie', place ?? '–', `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
+          ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
+          ${tile('Per dag', row.perDay === null ? '–' : formatCount(row.perDay), row.days === null ? '&nbsp;' : `gemiddeld over ${row.days} ${row.days === 1 ? 'dag' : 'dagen'}`)}
+          ${source('YouTube', row.youtube)}
+          ${source('Spotify', row.spotify)}
+        </div>
+        <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-lg font-bold">Verloop van het totaal</h3>
+          ${dates.length > 1 ? '<div class="relative h-72 mt-3"><canvas id="artistChart" role="img" aria-label="Lijngrafiek van het totaal aantal streams per dag"></canvas></div>'
+            : '<p class="mt-1 text-sm text-slate-600">Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek.</p>'}
+        </div>`;
+      if (artistChart) artistChart.destroy();
+      artistChart = null;
+      if (dates.length > 1) {
+        try { await loadChartCode(); } catch (e) { return; }
+        if (artistChart) artistChart.destroy();
+        artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
+      }
+    }
+
+    // Op een telefoon het deelmenu van het toestel, anders een klein eigen venster.
+    async function share() {
+      const a = artists.find(x => x.number === ARTIST);
+      const url = location.origin + location.pathname + (a ? '' : location.hash);
+      const place = a && ranks(artists.map(standing), r => currentValue(r, 'total')).get(a.number);
+      const text = a
+        ? `${a.artist} staat met "${a.title}" op positie ${place ?? '–'} in de streamstand van het LVK 2027.`
+        : 'Volg de dagelijkse streamstand van het LVK 2027.';
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ title: document.title, text, url }); } catch (e) {}
+        return;
+      }
+      document.getElementById('shareWhatsapp').href = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+      document.getElementById('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+      const copy = document.getElementById('shareCopy');
+      copy.textContent = 'Link kopiëren';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          copy.textContent = 'Gekopieerd!';
+        } catch (e) {
+          copy.textContent = url;
+        }
+      };
+      document.getElementById('shareDialog').showModal();
+    }
+
+    // Tijden volgens stichtinglvk.nl: uitzendingen op L1 en aanvang finale. Nederlandse wintertijd (+01:00).
+    const EVENTS = [
+      { name: 'Halve finale 1', date: '8 jan', start: '2027-01-08T18:00:00+01:00' },
+      { name: 'Halve finale 2', date: '15 jan', start: '2027-01-15T18:00:00+01:00' },
+      { name: 'Halve finale 3', date: '22 jan', start: '2027-01-22T18:00:00+01:00' },
+      { name: 'Finale', date: '29 jan', start: '2027-01-29T20:00:00+01:00' }
+    ];
+
+    function countdown(event) {
+      const left = Math.ceil((Date.parse(event.start) - Date.now()) / 1000);
+      if (left <= 0) return today() === event.start.slice(0, 10) ? 'Begonnen!' : 'Geweest';
+      const two = n => String(n).padStart(2, '0');
+      return `${Math.floor(left / 86400)}d ${two(Math.floor(left / 3600) % 24)}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`;
+    }
+
+    function startCountdowns() {
+      const box = document.getElementById('countdowns');
+      box.innerHTML = EVENTS.map(e => `
+        <div class="px-3">
+          <div class="text-xs font-medium whitespace-nowrap">${e.name}: ${e.date}</div>
+          <div role="timer" class="text-sm font-bold tabular-nums whitespace-nowrap"></div>
+        </div>`).join('');
+      const timers = box.querySelectorAll('[role=timer]');
+      const tick = () => EVENTS.forEach((e, i) => { timers[i].textContent = countdown(e); });
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function showTheme() {
+      applyTheme();
+      const button = document.getElementById('themeToggle');
+      button.setAttribute('aria-label', isDark() ? 'Lichte modus aanzetten' : 'Donkere modus aanzetten');
+      button.title = button.getAttribute('aria-label');
+      // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
+      if (mapData) renderMap();
+      if (streamsChart) renderStreamsChart();
+      if (ARTIST && artists.length) renderArtist();
+    }
+
+    function toggleTheme() {
+      const next = isDark() ? 'light' : 'dark';
+      try { localStorage.setItem('lvk2027_theme', next); } catch (e) {}
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      showTheme();
+    }
+
+    systemDark.addEventListener('change', showTheme);
+    showTheme();
+    startCountdowns();
+    if (ARTIST) {
+      document.getElementById('panel-standings').classList.add('hidden');
+      document.getElementById('panel-artist').classList.remove('hidden');
+      const tab = document.getElementById('tab-standings');
+      tab.classList.remove('bg-red-700', 'text-white');
+      tab.classList.add('text-slate-700', 'hover:bg-slate-100');
+    } else {
+      addEventListener('hashchange', openFromHash);
+      openFromHash();
+    }
+    loadData();
+  </script>
+</body>
+</html>

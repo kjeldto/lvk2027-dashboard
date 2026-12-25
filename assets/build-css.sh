@@ -6,3 +6,5 @@ npx --yes --package tailwindcss@3 tailwindcss -c assets/tailwind.config.js -i as
 # Nieuw versienummer, zodat browsers niet de oude opmaak blijven gebruiken.
 version=$(sha256sum assets/style.css | cut -c1-8)
 sed -i "s/style\\.css?v=[0-9a-f]*/style.css?v=$version/" index.html
+# De deelnemerspagina's zijn kopieën van index.html.
+node scripts/build-pages.mjs --no-cards

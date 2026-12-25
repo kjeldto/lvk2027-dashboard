@@ -3,7 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- deel:start -->
   <title>51ste LVK Monitor 2027</title>
+  <meta name="description" content="Dagelijkse tussenstand van de streams op YouTube en Spotify van alle deelnemers aan het 51e LVK." />
+  <link rel="canonical" href="https://www.lvkmonitor.nl/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="LVK Monitor" />
+  <meta property="og:locale" content="nl_NL" />
+  <meta property="og:title" content="LVK Monitor 2027" />
+  <meta property="og:description" content="Dagelijkse tussenstand van de streams op YouTube en Spotify van alle deelnemers aan het 51e LVK." />
+  <meta property="og:url" content="https://www.lvkmonitor.nl/" />
+  <meta property="og:image" content="https://www.lvkmonitor.nl/assets/share/home.jpg?v=65e3fee6" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- deel:einde -->
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#b91c1c" />
   <script>
     // Vóór het tekenen van de pagina, zodat er geen lichte flits te zien is.
     // Zonder eigen keuze volgt de website de instelling van het apparaat.
@@ -15,7 +34,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=92af0f70" />
+  <link rel="stylesheet" href="assets/style.css?v=92db28e6" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -25,16 +44,23 @@
   <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">LVK Monitor</h1>
+        <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
         <p class="text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
       </div>
-      <button id="themeToggle" type="button" onclick="toggleTheme()" class="ml-auto lg:ml-0 lg:order-last w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
-        <svg viewBox="0 0 24 24" class="block w-7 h-7 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="#737373" />
-          <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
-          <circle cx="12" cy="12" r="9" fill="none" stroke="#ffffff" stroke-width="2" />
-        </svg>
-      </button>
+      <div class="ml-auto lg:ml-0 lg:order-last flex">
+        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11.5H5v9h14v-9h-1" />
+          </svg>
+        </button>
+        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="#737373" />
+            <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
+            <circle cx="12" cy="12" r="9" fill="none" stroke="#ffffff" stroke-width="2" />
+          </svg>
+        </button>
+      </div>
       <div id="countdowns" class="w-full lg:w-auto lg:ml-auto grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
     </div>
   </header>
@@ -174,6 +200,9 @@
       </div>
     </section>
 
+    <!-- Eén deelnemer; alleen op deelnemer/<slug>/, gemaakt door scripts/build-pages.mjs -->
+    <section id="panel-artist" class="hidden space-y-4"></section>
+
     <!-- SOURCES -->
     <section id="panel-sources" class="hidden space-y-4">
       <div class="bg-surface/50 p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
@@ -193,6 +222,16 @@
     Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. 2026
     <p class="mt-1">Voor contact zie Instagram</p>
   </footer>
+
+  <dialog id="shareDialog" aria-label="Delen" onclick="if (event.target === this) this.close()" class="w-72 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
+    <div class="p-4 space-y-2 text-sm font-semibold">
+      <h2 class="text-lg font-bold">Delen</h2>
+      <a id="shareWhatsapp" target="_blank" rel="noopener" class="block rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">WhatsApp</a>
+      <a id="shareFacebook" target="_blank" rel="noopener" class="block rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">Facebook</a>
+      <button id="shareCopy" type="button" class="block w-full text-left rounded-lg border border-slate-300 px-3 py-2.5 hover:bg-slate-100">Link kopiëren</button>
+      <button type="button" onclick="this.closest('dialog').close()" class="block w-full rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Sluiten</button>
+    </div>
+  </dialog>
 
   <script>
     let artists = [];
@@ -242,6 +281,10 @@
       renderBackdrop();
       mapData = m;
       updated = u || {};
+      if (ARTIST) {
+        renderArtist();
+        return;
+      }
       if (finalistsKnown()) {
         const group = document.getElementById('standingsGroup');
         group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
@@ -383,7 +426,7 @@
           <tr class="border-b border-slate-100 align-top">
             <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
             <td class="py-2.5 pr-2 lg:pr-3">
-              <div class="font-semibold">${a.artist} <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span></div>
+              <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span></div>
               <div class="text-slate-600">${a.title}</div>
               <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
               <div class="sm:hidden text-xs mt-1 space-y-0.5">
@@ -505,7 +548,7 @@
         : `<h3 class="text-base font-bold">${picked.name}</h3>
            <p class="text-slate-600">${picked.region} · ${formatCount(picked.streams)} streams · ${picked.count} ${picked.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
            <ul class="mt-2 divide-y divide-slate-100">${picked.acts.map(r => `
-             <li class="py-1.5 flex justify-between gap-3"><span><span class="font-semibold">${r.artist.artist}</span> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
+             <li class="py-1.5 flex justify-between gap-3"><span><a href="${artistPage(r.artist)}" class="font-semibold hover:underline">${r.artist.artist}</a> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
              <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
 
       const table = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
@@ -539,7 +582,22 @@
       renderStreamsChart();
     }
 
+    // Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
+    const ARTIST = Number(document.documentElement.dataset.artist) || null;
+    const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'heatmap', sources: 'bronnen' };
+    const artistPage = a => `deelnemer/${a.slug}/`;
+
+    function openFromHash() {
+      const name = Object.keys(HASHES).find(key => `#${HASHES[key]}` === location.hash);
+      if (name) showTab(name);
+    }
+
     function showTab(name) {
+      if (ARTIST) {
+        location.href = name === 'standings' ? './' : `./#${HASHES[name]}`;
+        return;
+      }
+      history.replaceState(null, '', name === 'standings' ? location.pathname : `#${HASHES[name]}`);
       document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
       document.getElementById('panel-' + name).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -587,7 +645,7 @@
               <div>
                 <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
                 <span class="inline-block align-top text-xs font-bold bg-red-700 text-white px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
-                <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2">${a.artist}</h3>
+                <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
                 <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
                 <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
               </div>
@@ -596,7 +654,7 @@
                 ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
               </div>
             </div>
-            ${thumbnail(a)}
+            <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}" class="shrink-0">${thumbnail(a)}</a>
           </div>
         </div>
       `).join('');
@@ -625,6 +683,14 @@
       document.head.append(script);
     });
 
+    // Echte stand van een nummer op een dag, of null als die er (nog) niet is.
+    function pointFor(r, metric, date) {
+      const at = source => r[source].list.filter(x => x.date <= date).at(-1)?.value ?? null;
+      if (metric !== 'total') return r[metric].list.find(x => x.date === date)?.value ?? null;
+      const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
+      return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
+    }
+
     async function renderStreamsChart() {
       const note = document.getElementById('streamsEmptyNote');
       try {
@@ -646,12 +712,7 @@
           .sort((x, y) => currentValue(y, metric) - currentValue(x, metric)).slice(0, 10);
       }
 
-      const pointOn = (r, date) => {
-        const at = source => r[source].list.filter(x => x.date <= date).at(-1)?.value ?? null;
-        if (metric !== 'total') return r[metric].list.find(x => x.date === date)?.value ?? null;
-        const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
-        return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
-      };
+      const pointOn = (r, date) => pointFor(r, metric, date);
       const enough = count => count >= Math.max(1, rows.length / 2);
       const measured = [...new Set(snapshots.map(s => s.date))].sort()
         .filter(d => rows.some(r => pointOn(r, d) !== null));
@@ -671,7 +732,7 @@
       if (streamsChart) streamsChart.destroy();
       streamsChart = null;
       renderStreamsList(rows, metric, lines);
-      if (lines) drawLines(rows, dates, pointOn);
+      if (lines) streamsChart = drawLines('streamsChart', rows, dates, pointOn);
     }
 
     const longDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d));
@@ -737,7 +798,7 @@
       streamsChart.update('none');
     }
 
-    function drawLines(rows, dates, pointOn) {
+    function drawLines(canvas, rows, dates, pointOn) {
       const { surface, muted, grid, text } = theme();
       const datasets = rows.map((r, idx) => {
         const data = dates.map(d => pointOn(r, d));
@@ -753,6 +814,7 @@
           borderJoinStyle: 'round',
           cubicInterpolationMode: 'monotone',
           spanGaps: true,
+          fill: rows.length === 1 ? 'start' : false,
           clip: false,
           // Alleen een stip op de laatste meting, met een randje in de achtergrondkleur.
           pointRadius: data.map((v, i) => i === last ? 5 : 0),
@@ -780,7 +842,7 @@
           ctx.restore();
         }
       };
-      streamsChart = new Chart(document.getElementById('streamsChart'), {
+      return new Chart(document.getElementById(canvas), {
         type: 'line',
         data: { labels: dates.map(shortDay), datasets },
         plugins: [guide],
@@ -812,6 +874,99 @@
           interaction: { mode: 'index', intersect: false }
         }
       });
+    }
+
+    let artistChart = null;
+    async function renderArtist() {
+      const rows = artists.map(standing);
+      const row = rows.find(r => r.artist.number === ARTIST);
+      const panel = document.getElementById('panel-artist');
+      if (!row) {
+        panel.innerHTML = '<p class="text-slate-600">De gegevens konden niet worden geladen. Ververs de pagina.</p>';
+        return;
+      }
+      const a = row.artist;
+      const total = r => currentValue(r, 'total');
+      const place = ranks(rows, total).get(a.number);
+      const semi = rows.filter(r => r.artist.semiFinal === a.semiFinal);
+      const semiPlace = ranks(semi, total).get(a.number);
+      const dates = [...new Set(snapshots.map(s => s.date))].sort().filter(d => pointFor(row, 'total', d) !== null);
+      const tile = (label, value, sub, strong) => `
+        <div class="rounded-xl p-4 shadow-sm border ${strong ? 'bg-red-700 border-red-700 text-white' : 'bg-surface/50 border-slate-200'}">
+          <div class="text-xs font-semibold ${strong ? '' : 'text-slate-600'}">${label}</div>
+          <div class="mt-1 text-2xl font-bold">${value}</div>
+          <div class="text-xs ${strong ? '' : 'text-slate-600'}">${sub}</div>
+        </div>`;
+      const source = (label, data) => tile(label, data.last ? (data.last.value === 0 && label === 'Spotify' ? '&lt; 1.000' : formatCount(data.last.value)) : '–',
+        data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
+
+      panel.innerHTML = `
+        <a href="./#deelnemers" class="inline-block text-sm font-semibold text-slate-700 hover:underline">← Alle deelnemers</a>
+        <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
+          <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
+            ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+          </div>
+          <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
+            <div>
+              <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • Halve finale ${a.semiFinal}</span>
+              ${a.replacedArtist ? '<span class="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+              <h2 class="mt-2 text-3xl font-bold tracking-tight">${a.artist}</h2>
+              <p class="mt-1 text-lg text-slate-700">${a.title}</p>
+              <p class="mt-1 text-sm text-slate-600">${a.city} • ${a.region}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
+              ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
+              ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="col-span-2 lg:col-span-1">${tile('Positie', place ?? '–', `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
+          ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
+          ${tile('Per dag', row.perDay === null ? '–' : formatCount(row.perDay), row.days === null ? '&nbsp;' : `gemiddeld over ${row.days} ${row.days === 1 ? 'dag' : 'dagen'}`)}
+          ${source('YouTube', row.youtube)}
+          ${source('Spotify', row.spotify)}
+        </div>
+        <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+          <h3 class="text-lg font-bold">Verloop van het totaal</h3>
+          ${dates.length > 1 ? '<div class="relative h-72 mt-3"><canvas id="artistChart" role="img" aria-label="Lijngrafiek van het totaal aantal streams per dag"></canvas></div>'
+            : '<p class="mt-1 text-sm text-slate-600">Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek.</p>'}
+        </div>`;
+      if (artistChart) artistChart.destroy();
+      artistChart = null;
+      if (dates.length > 1) {
+        try { await loadChartCode(); } catch (e) { return; }
+        if (artistChart) artistChart.destroy();
+        artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
+      }
+    }
+
+    // Op een telefoon het deelmenu van het toestel, anders een klein eigen venster.
+    async function share() {
+      const a = artists.find(x => x.number === ARTIST);
+      const url = location.origin + location.pathname + (a ? '' : location.hash);
+      const place = a && ranks(artists.map(standing), r => currentValue(r, 'total')).get(a.number);
+      const text = a
+        ? `${a.artist} staat met "${a.title}" op positie ${place ?? '–'} in de streamstand van het LVK 2027.`
+        : 'Volg de dagelijkse streamstand van het LVK 2027.';
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ title: document.title, text, url }); } catch (e) {}
+        return;
+      }
+      document.getElementById('shareWhatsapp').href = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+      document.getElementById('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+      const copy = document.getElementById('shareCopy');
+      copy.textContent = 'Link kopiëren';
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          copy.textContent = 'Gekopieerd!';
+        } catch (e) {
+          copy.textContent = url;
+        }
+      };
+      document.getElementById('shareDialog').showModal();
     }
 
     // Tijden volgens stichtinglvk.nl: uitzendingen op L1 en aanvang finale. Nederlandse wintertijd (+01:00).
@@ -850,6 +1005,7 @@
       // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
       if (mapData) renderMap();
       if (streamsChart) renderStreamsChart();
+      if (ARTIST && artists.length) renderArtist();
     }
 
     function toggleTheme() {
@@ -862,6 +1018,16 @@
     systemDark.addEventListener('change', showTheme);
     showTheme();
     startCountdowns();
+    if (ARTIST) {
+      document.getElementById('panel-standings').classList.add('hidden');
+      document.getElementById('panel-artist').classList.remove('hidden');
+      const tab = document.getElementById('tab-standings');
+      tab.classList.remove('bg-red-700', 'text-white');
+      tab.classList.add('text-slate-700', 'hover:bg-slate-100');
+    } else {
+      addEventListener('hashchange', openFromHash);
+      openFromHash();
+    }
     loadData();
   </script>
 </body>
