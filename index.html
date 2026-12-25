@@ -144,7 +144,7 @@
       <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
-          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Dikke lijnen scheiden Noord-, Midden- en Zuid-Limburg. Tik op een gemeente voor de nummers.</p>
+          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Dikke lijnen scheiden de vijf regio's. Tik op een gemeente voor de nummers.</p>
         </div>
         <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="streams">Kleur op streams</option>
@@ -467,11 +467,7 @@
           <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
         </path>`).join('') + regions.map(region => `
         <path d="${region.path}" fill="none" stroke="${theme().text}" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
-        <text x="${region.label[0]}" y="${region.label[1]}" text-anchor="middle" fill="${theme().text}">
-          <tspan x="${region.label[0]}" font-size="17" font-weight="700">${region.name}</tspan>
-          <tspan x="${region.label[0]}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan>
-          <tspan x="${region.label[0]}" dy="15" font-size="13">${region.count} deelnemers</tspan>
-        </text>`).join('') + (picked ? `
+        <text x="${region.label[0]}" y="${region.label[1]}" text-anchor="middle" fill="${theme().text}">${region.lines.map((line, i) => `<tspan x="${region.label[0]}" dy="${i ? 18 : 0}" font-size="17" font-weight="700">${line}</tspan>`).join('')}<tspan x="${region.label[0]}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan><tspan x="${region.label[0]}" dy="15" font-size="13">${region.count} deelnemers</tspan></text>`).join('') + (picked ? `
         <path d="${picked.path}" fill="none" stroke="#fbb315" stroke-width="4" stroke-linejoin="round" style="pointer-events:none" />` : '') + list.map(m => `
         <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${m.count ? theme().heatText[share(m) > 0.45 ? 1 : 0] : theme().text}" style="pointer-events:none">
           ${m.count ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
