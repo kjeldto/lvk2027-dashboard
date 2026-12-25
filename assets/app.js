@@ -81,10 +81,19 @@ async function loadData() {
     return;
   }
   if (finalistsKnown()) {
-    const group = document.getElementById('standingsGroup');
-    group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
-    group.value = 'finalists';
+    document.querySelectorAll('[data-group]').forEach(bar => {
+      const button = bar.lastElementChild.cloneNode();
+      button.dataset.value = 'finalists';
+      button.textContent = 'Finale';
+      button.setAttribute('aria-label', 'Finale: de 20 finalisten');
+      button.title = 'De 20 finalisten; nog een keer kiezen toont alles';
+      button.setAttribute('onclick', `pickGroup('${bar.dataset.group}', 'finalists')`);
+      bar.append(button);
+    });
+    groups.standings = 'finalists';
   }
+  Object.assign(groups, history.state?.groups); // keuze van vóór het openen van een deelnemerspagina
+  showGroups();
   renderStandings();
   mapSelected = history.state?.map ?? null;
   document.documentElement.classList.remove('loading');
@@ -208,11 +217,28 @@ function sourceCell(source, data, compact) {
     : `<div class="font-medium">${count}</div><div class="text-xs whitespace-nowrap">${growth}</div>`;
 }
 
+// Gekozen halve finale per tabblad: 'all', '1', '2', '3' of (zodra bekend) 'finalists'.
+const groups = { standings: 'all', overview: 'all' };
+const inGroup = (a, group) => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group);
+
+function showGroups() {
+  document.querySelectorAll('[data-group] button').forEach(b =>
+    b.setAttribute('aria-pressed', groups[b.parentElement.dataset.group] === b.dataset.value));
+}
+
+// Nog een keer op de gekozen knop: terug naar alle deelnemers.
+function pickGroup(tab, value) {
+  groups[tab] = groups[tab] === value ? 'all' : value;
+  showGroups();
+  if (tab === 'standings') renderStandings();
+  else renderOverview();
+}
+
 function renderStandings() {
-  const group = document.getElementById('standingsGroup').value;
+  const group = groups.standings;
   const metric = document.getElementById('standingsSort').value;
   const rows = artists
-    .filter(a => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group))
+    .filter(a => inGroup(a, group))
     .map(standing);
 
   const now = ranks(rows, r => currentValue(r, metric));
@@ -836,14 +862,14 @@ function listenLink(a, source, size) {
 }
 
 function renderOverview() {
-  const hf = document.querySelector('input[name="filterHF"]:checked').value;
-  const filtered = artists.filter(a => hf === 'all' || String(a.semiFinal) === hf);
+  const hf = groups.overview;
+  const filtered = artists.filter(a => inGroup(a, hf));
   // Zelfde positie als in de tussenstand van alle 60 op totaal.
   const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
   document.getElementById('overviewList').innerHTML = filtered.map(a => `
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
       <div class="flex items-stretch justify-between gap-3">
-        <div class="min-w-0 h-36 flex flex-col justify-between">
+        <div class="min-w-0 min-h-36 flex flex-col justify-between gap-1">
           <div>
             <div class="flex flex-wrap gap-1">
               <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
@@ -1085,7 +1111,7 @@ const cameFromSite = document.referrer.startsWith(`${location.origin}/`) && hist
 
 // Bij teruggaan dezelfde plek op de pagina en dezelfde gemeente tonen.
 addEventListener('pagehide', () => {
-  if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected }, '');
+  if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected, groups }, '');
 });
 addEventListener('pageshow', e => {
   if (!e.persisted) return;
