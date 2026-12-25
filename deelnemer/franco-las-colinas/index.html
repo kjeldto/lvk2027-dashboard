@@ -35,7 +35,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=92db28e6" />
+  <link rel="stylesheet" href="assets/style.css?v=096e7821" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -646,7 +646,7 @@
             <div class="min-w-0 h-36 flex flex-col justify-between">
               <div>
                 <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
-                <span class="inline-block align-top text-xs font-bold bg-red-700 text-white px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+                <span class="inline-block align-top text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
                 <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
                 <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
                 <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
@@ -906,10 +906,10 @@
       const semiPlace = ranks(semi, total).get(a.number);
       const dates = [...new Set(snapshots.map(s => s.date))].sort().filter(d => pointFor(row, 'total', d) !== null);
       const tile = (label, value, sub, strong) => `
-        <div class="rounded-xl p-4 shadow-sm border ${strong ? 'bg-red-700 border-red-700 text-white' : 'bg-surface/50 border-slate-200'}">
-          <div class="text-xs font-semibold ${strong ? '' : 'text-slate-600'}">${label}</div>
+        <div class="rounded-xl p-4 shadow-sm border border-slate-200 ${strong ? 'bg-slate-100' : 'bg-surface/50'}">
+          <div class="text-xs font-semibold text-slate-600">${label}</div>
           <div class="mt-1 text-2xl font-bold">${value}</div>
-          <div class="text-xs ${strong ? '' : 'text-slate-600'}">${sub}</div>
+          <div class="text-xs text-slate-600">${sub}</div>
         </div>`;
       const source = (label, data) => tile(label, data.last ? (data.last.value === 0 && label === 'Spotify' ? '&lt; 1.000' : formatCount(data.last.value)) : '–',
         data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
