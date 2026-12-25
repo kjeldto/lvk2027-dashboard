@@ -35,7 +35,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=096e7821" />
+  <link rel="stylesheet" href="assets/style.css?v=8bb1157b" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -172,11 +172,11 @@
       <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
-          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Elke regio heeft een eigen kleur. Tik op een gemeente voor de nummers.</p>
+          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een gemeente voor de nummers.</p>
         </div>
-        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-          <option value="streams">Kleur op streams</option>
-          <option value="count">Kleur op deelnemers</option>
+        <select id="mapMetric" aria-label="Hoogte en kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="streams">Toon streams</option>
+          <option value="count">Toon deelnemers</option>
         </select>
       </div>
       <div class="grid lg:grid-cols-2 gap-4 items-start">
@@ -185,7 +185,7 @@
             <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
           </div>
           <svg id="mapSvg" role="img" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
-          <p class="text-xs text-slate-600 mt-2">In elke gemeente: streams en daaronder het aantal deelnemers (dln). k = duizend. Grenzen: Kadaster via PDOK.</p>
+          <p class="text-xs text-slate-600 mt-2"><span class="sm:hidden">Op elk blok: het aantal streams. Tik erop voor de deelnemers.</span><span class="hidden sm:inline">Op elk blok: streams en daaronder het aantal deelnemers (dln).</span> k = duizend. Grenzen: Kadaster via PDOK.</p>
         </div>
         <div class="space-y-4">
           <div id="mapDetail" aria-live="polite" class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
@@ -457,11 +457,11 @@
     // Elke regio heeft een eigen kleur, van bijna leeg tot vol. shift schuift de regio iets
     // los van de rest, zodat er op de kaart ruimte tussen de regio's zit.
     const REGIONS = {
-      'Noord-Limburg': { shift: [0, -12], tints: ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'] },
-      'Midden-Limburg': { shift: [0, 0], tints: ['#ffedd5', '#fdba74', '#f97316', '#c2410c', '#7c2d12'] },
-      'Westelijke Mijnstreek': { shift: [-4, 11], tints: ['#ede9fe', '#c4b5fd', '#8b5cf6', '#6d28d9', '#4c1d95'] },
-      'Parkstad Limburg': { shift: [9, 13], tints: ['#d1fae5', '#6ee7b7', '#10b981', '#047857', '#064e3b'] },
-      'Maastricht/Heuvelland': { shift: [0, 24], tints: ['#fce7f3', '#f9a8d4', '#ec4899', '#be185d', '#831843'] },
+      'Noord-Limburg': { shift: [6, -22], label: ['end', 28], tints: ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'] },
+      'Midden-Limburg': { shift: [0, 0], label: ['start', 482], tints: ['#ffedd5', '#fdba74', '#f97316', '#c2410c', '#7c2d12'] },
+      'Westelijke Mijnstreek': { shift: [-10, 20], label: ['start', 572], tints: ['#ede9fe', '#c4b5fd', '#8b5cf6', '#6d28d9', '#4c1d95'] },
+      'Parkstad Limburg': { shift: [22, 20], label: ['end', 470], tints: ['#d1fae5', '#6ee7b7', '#10b981', '#047857', '#064e3b'] },
+      'Maastricht/Heuvelland': { shift: [0, 44], label: ['start', 672], tints: ['#fce7f3', '#f9a8d4', '#ec4899', '#be185d', '#831843'] },
       grey: { tints: ['#f1f5f9', '#cbd5e1', '#64748b', '#334155', '#0f172a'] }
     };
     const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
@@ -504,6 +504,136 @@
       document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
+    // ---- Kaart in 3D: elke gemeente is een blok; hoe meer, hoe hoger. ----
+    const MAP_ANGLE = -20 * Math.PI / 180, MAP_TILT = 0.66, MAP_TALL = 62, MAP_LOW = 6;
+    let mapShape = null; // vaste vormen, eenmalig berekend
+    let mapHeights = null; // hoogtes die nu te zien zijn
+    let mapFrame = 0;
+
+    function mapGeometry() {
+      if (mapShape) return mapShape;
+      const project = ([x, y]) => [x * Math.cos(MAP_ANGLE) - y * Math.sin(MAP_ANGLE), (x * Math.sin(MAP_ANGLE) + y * Math.cos(MAP_ANGLE)) * MAP_TILT];
+      const points = (path, [dx, dy]) => [...path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => project([+m[1] + dx, +m[2] + dy]));
+      const blocks = mapData.municipalities.map(m => {
+        const shift = REGIONS[m.region].shift;
+        return { name: m.name, region: m.region, points: points(m.path, shift), label: project([m.label[0] + shift[0], m.label[1] + shift[1]]) };
+      });
+      const xs = blocks.flatMap(b => b.points.map(p => p[0])), ys = blocks.flatMap(b => b.points.map(p => p[1]));
+      const left = Math.min(...xs), top = Math.min(...ys);
+      const move = p => [p[0] - left, p[1] - top];
+      for (const b of blocks) {
+        b.points = b.points.map(move);
+        b.label = move(b.label);
+        const next = i => b.points[(i + 1) % b.points.length];
+        const turn = Math.sign(b.points.reduce((sum, p, i) => sum + p[0] * next(i)[1] - next(i)[0] * p[1], 0));
+        // Alleen wanden die naar de kijker wijzen, in drie tinten naar hun richting.
+        b.walls = [[], [], []];
+        b.points.forEach((p, i) => {
+          const q = next(i), nx = (q[1] - p[1]) * turn, ny = (p[0] - q[0]) * turn;
+          if (ny <= 0) return;
+          const slant = nx / Math.hypot(nx, ny);
+          b.walls[slant < -0.35 ? 0 : slant < 0.45 ? 1 : 2].push(p[0] < q[0] ? [p, q] : [q, p]);
+        });
+      }
+      // Van achter naar voren tekenen: per verticale lijn kijken welke gemeente achter welke ligt.
+      const behind = blocks.map(() => blocks.map(() => 0));
+      for (let x = 2; x < Math.max(...xs) - left; x += 5) {
+        const cuts = blocks.map((b, k) => {
+          const hits = b.points.flatMap((p, i) => {
+            const q = b.points[(i + 1) % b.points.length];
+            return (p[0] <= x) === (q[0] <= x) ? [] : [p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])];
+          });
+          return { k, y: hits.reduce((s, v) => s + v, 0) / hits.length, n: hits.length };
+        }).filter(c => c.n);
+        for (const a of cuts) for (const b of cuts) if (a.y < b.y) behind[a.k][b.k]++;
+      }
+      const rest = new Set(blocks.keys()), order = [];
+      while (rest.size) {
+        const blocked = k => [...rest].reduce((sum, j) => sum + Math.max(0, behind[j][k] - behind[k][j]), 0);
+        const first = [...rest].reduce((a, b) => (blocked(b) < blocked(a) ? b : a));
+        rest.delete(first);
+        order.push(blocks[first]);
+      }
+      const line = list => `M${list.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z`;
+      order.forEach(b => { b.top = line(b.points); });
+      const ground = mapData.regions.map(region => line(points(region.path, REGIONS[region.name].shift).map(move)));
+      return (mapShape = { order, ground, width: Math.max(...xs) - left, height: Math.max(...ys) - top });
+    }
+
+    // Zet elk cijfer midden op het deel van het blok dat niet achter een ander blok schuilgaat.
+    function placeLabels(heights) {
+      const { order } = mapGeometry();
+      const inside = (list, x, y) => {
+        let hit = false;
+        for (let i = 0, j = list.length - 1; i < list.length; j = i++) {
+          const [ax, ay] = list[i], [bx, by] = list[j];
+          if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) hit = !hit;
+        }
+        return hit;
+      };
+      const boxes = order.map(b => {
+        const xs = b.points.map(p => p[0]), ys = b.points.map(p => p[1]);
+        return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      });
+      order.forEach((b, k) => {
+        const h = heights[b.name], [x0, y0, x1, y1] = boxes[k], free = [], taken = [];
+        for (let x = x0 - 5; x <= x1 + 5; x += 5) for (let y = y0 - 5; y <= y1 + 5; y += 5) {
+          let open = inside(b.points, x, y);
+          for (let c = k + 1; open && c < order.length; c++) {
+            const tall = heights[order[c].name], [cx0, cy0, cx1, cy1] = boxes[c], sy = y - h;
+            if (x < cx0 || x > cx1 || sy < cy0 - tall || sy > cy1) continue;
+            for (let up = 0; open && up <= tall; up += 5) if (inside(order[c].points, x, sy + up)) open = false;
+            if (open && inside(order[c].points, x, sy + tall)) open = false;
+          }
+          (open ? free : taken).push([x, y]);
+        }
+        let best = -1;
+        for (const [x, y] of free) {
+          let room = Infinity;
+          for (const [ox, oy] of taken) room = Math.min(room, ((x - ox) / 1.5) ** 2 + (y - oy) ** 2);
+          if (room > best) { best = room; b.label = [x, y]; }
+        }
+        b.tight = best < 40; // bijna helemaal verborgen: geen plek voor een cijfer
+      });
+    }
+
+    function setMapHeights(heights) {
+      mapHeights = heights;
+      const svg = document.getElementById('mapSvg');
+      for (const b of mapGeometry().order) {
+        const h = heights[b.name];
+        const group = svg.querySelector(`g[data-block="${b.name}"]`);
+        group.querySelectorAll('.wall').forEach((wall, i) => wall.setAttribute('d', b.walls[i].map(([p, q]) =>
+          `M${p[0].toFixed(1)} ${(p[1] - h).toFixed(1)}L${q[0].toFixed(1)} ${(q[1] - h).toFixed(1)}V${q[1].toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}Z`).join('')));
+        group.querySelector('.top').setAttribute('transform', `translate(0 ${-h})`);
+        svg.querySelector(`g[data-label="${b.name}"]`).setAttribute('transform', `translate(${b.label[0]} ${b.label[1] - h})`);
+        if (b.tight) svg.querySelector(`g[data-label="${b.name}"] text[data-empty]`)?.remove();
+      }
+    }
+
+    // De blokken groeien naar hun nieuwe hoogte, van achter naar voren.
+    function growMap(goal) {
+      cancelAnimationFrame(mapFrame);
+      const names = mapGeometry().order.map(b => b.name);
+      const visible = !document.getElementById('panel-map').classList.contains('hidden');
+      placeLabels(goal);
+      const from = mapHeights || Object.fromEntries(names.map(n => [n, 0]));
+      if (!visible) return setMapHeights(Object.fromEntries(names.map(n => [n, 0])));
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || names.every(n => from[n] === goal[n])) return setMapHeights(goal);
+      const start = performance.now();
+      const step = now => {
+        let busy = false;
+        setMapHeights(Object.fromEntries(names.map((n, i) => {
+          const time = Math.min(1, Math.max(0, (now - start - i * 14) / 750));
+          if (time < 1) busy = true;
+          return [n, time < 1 ? from[n] + (goal[n] - from[n]) * (1 - (1 - time) ** 3) : goal[n]];
+        })));
+        if (busy) mapFrame = requestAnimationFrame(step);
+      };
+      setMapHeights(from);
+      mapFrame = requestAnimationFrame(step);
+    }
+
     function renderMap() {
       if (!mapData) {
         document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
@@ -519,31 +649,42 @@
       document.getElementById('mapMax').textContent = metric === 'count' ? `${max} deelnemers` : `${formatCount(max)} streams`;
 
       const svg = document.getElementById('mapSvg');
-      svg.setAttribute('viewBox', `-6 -14 ${mapData.width + 14} ${mapData.height + 38}`);
+      const shape = mapGeometry();
+      const phone = matchMedia('(max-width: 639px)').matches;
+      svg.setAttribute('viewBox', `-8 -30 ${shape.width + 16} ${shape.height + 60}`);
       const picked = list.find(m => m.name === mapSelected);
       const regions = mapData.regions.map(region => {
         const inside = list.filter(m => m.region === region.name);
         return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
       });
       const fill = m => (m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
-      svg.innerHTML = regions.map(region => {
-        const own = list.filter(m => m.region === region.name);
-        const [x, y] = region.label;
-        return `
-        <g transform="translate(${REGIONS[region.name].shift.join(' ')})">
-          ${own.map(m => `
-          <path d="${m.path}" fill="${css(fill(m))}" stroke="${theme().surface}" stroke-width="1.5" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
-            <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
-          </path>`).join('')}
-          <path d="${region.path}" fill="none" stroke="${REGIONS[region.name].tints[isDark() ? 1 : 3]}" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
-          ${picked?.region === region.name ? `<path d="${picked.path}" fill="none" stroke="${theme().text}" stroke-width="4.5" stroke-linejoin="round" style="pointer-events:none" />` : ''}
-          <text x="${x}" y="${y}" text-anchor="middle" fill="${theme().text}">${region.lines.map((line, i) => `<tspan x="${x}" dy="${i ? 18 : 0}" font-size="17" font-weight="700" fill="${REGIONS[region.name].tints[isDark() ? 1 : 3]}">${line}</tspan>`).join('')}<tspan x="${x}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan><tspan x="${x}" dy="15" font-size="13">${region.count} deelnemers</tspan></text>
-          ${own.map(m => `
-          <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${inkOn(fill(m))}" style="pointer-events:none">${m.count
-            ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
-            : `<tspan x="${m.label[0]}" dy="5">0</tspan>`}</text>`).join('')}
+      const byName = new Map(list.map(m => [m.name, m]));
+      const shade = (color, k) => css(color.map(v => Math.round(v * k)));
+      const big = phone ? 18 : 13.5;
+      svg.innerHTML = `
+        <defs><filter id="mapBlur" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="9" /></filter></defs>
+        <g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map(d => `<path d="${d}" />`).join('')}</g>
+        ${shape.order.map(b => {
+          const m = byName.get(b.name), color = fill(m), chosen = m === picked;
+          return `
+        <g data-block="${m.name}" class="map-block" style="cursor:pointer">
+          <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
+          ${[0.8, 0.66, 0.52].map(k => `<path class="wall" data-name="${m.name}" fill="${shade(color, k)}" stroke="${shade(color, k)}" stroke-width="0.6" stroke-linejoin="round" />`).join('')}
+          <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" stroke="${chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${chosen ? 4 : 1.2}" stroke-linejoin="round" />
         </g>`;
-      }).join('');
+        }).join('')}
+        ${regions.map(region => {
+          const [side, y] = REGIONS[region.name].label;
+          const x = side === 'end' ? shape.width + 2 : -2;
+          return `<text x="${x}" y="${y}" text-anchor="${side}" fill="${theme().text}" style="pointer-events:none"><tspan font-size="19" font-weight="800" fill="${REGIONS[region.name].tints[isDark() ? 1 : 3]}">${region.name}</tspan><tspan x="${x}" dy="${phone ? 20 : 18}" font-size="${phone ? 17 : 14}">${shortCount(region.streams)} · ${region.count} deelnemers</tspan></text>`;
+        }).join('')}
+        ${shape.order.map(b => {
+          const m = byName.get(b.name);
+          return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="4" font-size="12">0</text>`)
+            : phone ? `<text y="7" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
+            : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="12" font-size="11">${m.count} dln</text>`}</g>`;
+        }).join('')}`;
+      growMap(Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW])));
       svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
 
       document.getElementById('mapDetail').innerHTML = !picked
@@ -616,6 +757,7 @@
       active.classList.add('bg-red-700', 'text-white');
       active.classList.remove('text-slate-700', 'hover:bg-slate-100');
       if (name === 'streams') renderStreamsChart();
+      if (name === 'map' && mapData && artists.length) renderMap();
     }
 
     // Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
