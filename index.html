@@ -291,11 +291,13 @@
         group.value = 'finalists';
       }
       renderStandings();
+      mapSelected = history.state?.map ?? null;
       renderMap();
       renderChartPicker();
       renderOverview();
       renderSources();
       if (!document.getElementById('panel-streams').classList.contains('hidden')) renderStreamsChart();
+      if (history.state?.y) scrollTo(0, history.state.y);
     }
 
     const formatDate = d => d.split('-').reverse().join('-');
@@ -597,7 +599,7 @@
         location.href = name === 'standings' ? './' : `./#${HASHES[name]}`;
         return;
       }
-      history.replaceState(null, '', name === 'standings' ? location.pathname : `#${HASHES[name]}`);
+      history.replaceState(history.state, '', name === 'standings' ? location.pathname : `#${HASHES[name]}`);
       document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
       document.getElementById('panel-' + name).classList.remove('hidden');
       document.querySelectorAll('.tab-btn').forEach(b => {
@@ -876,6 +878,18 @@
       });
     }
 
+    // Wie via een gedeelde link binnenkomt, heeft op deze website geen vorige pagina.
+    const cameFromSite = document.referrer.startsWith(`${location.origin}/`) && history.length > 1;
+
+    // Bij teruggaan dezelfde plek op de pagina en dezelfde gemeente tonen.
+    addEventListener('pagehide', () => {
+      if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected }, '');
+    });
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      showTheme(); // de modus kan op de andere pagina zijn gewijzigd
+    });
+
     let artistChart = null;
     async function renderArtist() {
       const rows = artists.map(standing);
@@ -901,7 +915,7 @@
         data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
 
       panel.innerHTML = `
-        <a href="./#deelnemers" class="inline-block text-sm font-semibold text-slate-700 hover:underline">← Alle deelnemers</a>
+        <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="inline-block text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
         <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
           <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
             ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
