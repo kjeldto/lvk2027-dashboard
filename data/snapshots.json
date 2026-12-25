@@ -1,5 +1,71 @@
 [
   {
+    "date": "2026-12-14",
+    "number": 36,
+    "youtube": null,
+    "spotify": 1057
+  },
+  {
+    "date": "2026-12-15",
+    "number": 36,
+    "youtube": null,
+    "spotify": 1057
+  },
+  {
+    "date": "2026-12-16",
+    "number": 36,
+    "youtube": null,
+    "spotify": 1180
+  },
+  {
+    "date": "2026-12-17",
+    "number": 36,
+    "youtube": null,
+    "spotify": 1573
+  },
+  {
+    "date": "2026-12-18",
+    "number": 29,
+    "youtube": null,
+    "spotify": 17382
+  },
+  {
+    "date": "2026-12-18",
+    "number": 36,
+    "youtube": null,
+    "spotify": 1879
+  },
+  {
+    "date": "2026-12-19",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2115
+  },
+  {
+    "date": "2026-12-20",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2329
+  },
+  {
+    "date": "2026-12-21",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2508
+  },
+  {
+    "date": "2026-12-22",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2669
+  },
+  {
+    "date": "2026-12-23",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2816
+  },
+  {
     "date": "2026-12-24",
     "number": 1,
     "youtube": null,
@@ -7,9 +73,147 @@
   },
   {
     "date": "2026-12-24",
+    "number": 2,
+    "youtube": null,
+    "spotify": 7011
+  },
+  {
+    "date": "2026-12-24",
+    "number": 3,
+    "youtube": null,
+    "spotify": 17141
+  },
+  {
+    "date": "2026-12-24",
+    "number": 4,
+    "youtube": null,
+    "spotify": 2900
+  },
+  {
+    "date": "2026-12-24",
+    "number": 5,
+    "youtube": null,
+    "spotify": 19746
+  },
+  {
+    "date": "2026-12-24",
+    "number": 7,
+    "youtube": null,
+    "spotify": 3654
+  },
+  {
+    "date": "2026-12-24",
+    "number": 8,
+    "youtube": null,
+    "spotify": 5039
+  },
+  {
+    "date": "2026-12-24",
+    "number": 9,
+    "youtube": null,
+    "spotify": 8724
+  },
+  {
+    "date": "2026-12-24",
+    "number": 10,
+    "youtube": null,
+    "spotify": 4110
+  },
+  {
+    "date": "2026-12-24",
+    "number": 11,
+    "youtube": null,
+    "spotify": 5325
+  },
+  {
+    "date": "2026-12-24",
+    "number": 12,
+    "youtube": null,
+    "spotify": 6297
+  },
+  {
+    "date": "2026-12-24",
+    "number": 13,
+    "youtube": null,
+    "spotify": 2494
+  },
+  {
+    "date": "2026-12-24",
+    "number": 14,
+    "youtube": null,
+    "spotify": 4900
+  },
+  {
+    "date": "2026-12-24",
+    "number": 15,
+    "youtube": null,
+    "spotify": 3100
+  },
+  {
+    "date": "2026-12-24",
+    "number": 16,
+    "youtube": null,
+    "spotify": 3362
+  },
+  {
+    "date": "2026-12-24",
+    "number": 17,
+    "youtube": null,
+    "spotify": 5048
+  },
+  {
+    "date": "2026-12-24",
+    "number": 18,
+    "youtube": null,
+    "spotify": 6521
+  },
+  {
+    "date": "2026-12-24",
+    "number": 19,
+    "youtube": null,
+    "spotify": 13629
+  },
+  {
+    "date": "2026-12-24",
+    "number": 20,
+    "youtube": null,
+    "spotify": 5324
+  },
+  {
+    "date": "2026-12-24",
+    "number": 21,
+    "youtube": null,
+    "spotify": 4804
+  },
+  {
+    "date": "2026-12-24",
     "number": 22,
     "youtube": null,
     "spotify": 21586
+  },
+  {
+    "date": "2026-12-24",
+    "number": 23,
+    "youtube": null,
+    "spotify": 3272
+  },
+  {
+    "date": "2026-12-24",
+    "number": 24,
+    "youtube": null,
+    "spotify": 8363
+  },
+  {
+    "date": "2026-12-24",
+    "number": 25,
+    "youtube": null,
+    "spotify": 3136
+  },
+  {
+    "date": "2026-12-24",
+    "number": 36,
+    "youtube": null,
+    "spotify": 2987
   },
   {
     "date": "2026-12-25",
@@ -21,25 +225,25 @@
     "date": "2026-12-25",
     "number": 2,
     "youtube": 8675,
-    "spotify": null
+    "spotify": 7423
   },
   {
     "date": "2026-12-25",
     "number": 3,
     "youtube": 11877,
-    "spotify": null
+    "spotify": 17758
   },
   {
     "date": "2026-12-25",
     "number": 4,
     "youtube": 1902,
-    "spotify": null
+    "spotify": 3110
   },
   {
     "date": "2026-12-25",
     "number": 5,
     "youtube": 27002,
-    "spotify": null
+    "spotify": 21014
   },
   {
     "date": "2026-12-25",
@@ -51,91 +255,91 @@
     "date": "2026-12-25",
     "number": 7,
     "youtube": 1936,
-    "spotify": null
+    "spotify": 3872
   },
   {
     "date": "2026-12-25",
     "number": 8,
     "youtube": 75,
-    "spotify": null
+    "spotify": 5303
   },
   {
     "date": "2026-12-25",
     "number": 9,
     "youtube": 2087,
-    "spotify": null
+    "spotify": 9089
   },
   {
     "date": "2026-12-25",
     "number": 10,
     "youtube": 1072,
-    "spotify": null
+    "spotify": 4335
   },
   {
     "date": "2026-12-25",
     "number": 11,
     "youtube": 9431,
-    "spotify": null
+    "spotify": 5988
   },
   {
     "date": "2026-12-25",
     "number": 12,
     "youtube": 5641,
-    "spotify": null
+    "spotify": 6297
   },
   {
     "date": "2026-12-25",
     "number": 13,
     "youtube": 73,
-    "spotify": null
+    "spotify": 2494
   },
   {
     "date": "2026-12-25",
     "number": 14,
     "youtube": 4944,
-    "spotify": null
+    "spotify": 4900
   },
   {
     "date": "2026-12-25",
     "number": 15,
     "youtube": 3965,
-    "spotify": null
+    "spotify": 3100
   },
   {
     "date": "2026-12-25",
     "number": 16,
     "youtube": 1188,
-    "spotify": null
+    "spotify": 3362
   },
   {
     "date": "2026-12-25",
     "number": 17,
     "youtube": 579,
-    "spotify": null
+    "spotify": 5048
   },
   {
     "date": "2026-12-25",
     "number": 18,
     "youtube": 2839,
-    "spotify": null
+    "spotify": 6521
   },
   {
     "date": "2026-12-25",
     "number": 19,
     "youtube": 560,
-    "spotify": null
+    "spotify": 13629
   },
   {
     "date": "2026-12-25",
     "number": 20,
     "youtube": 3735,
-    "spotify": null
+    "spotify": 5324
   },
   {
     "date": "2026-12-25",
     "number": 21,
     "youtube": 2802,
-    "spotify": null
+    "spotify": 4804
   },
   {
     "date": "2026-12-25",
@@ -147,216 +351,228 @@
     "date": "2026-12-25",
     "number": 23,
     "youtube": 879,
-    "spotify": null
+    "spotify": 3272
   },
   {
     "date": "2026-12-25",
     "number": 24,
     "youtube": 424,
-    "spotify": null
+    "spotify": 8363
   },
   {
     "date": "2026-12-25",
     "number": 25,
     "youtube": 1296,
-    "spotify": null
+    "spotify": 3136
   },
   {
     "date": "2026-12-25",
     "number": 26,
     "youtube": 299,
-    "spotify": null
+    "spotify": 4412
   },
   {
     "date": "2026-12-25",
     "number": 27,
     "youtube": 4876,
-    "spotify": null
+    "spotify": 16000
   },
   {
     "date": "2026-12-25",
     "number": 28,
     "youtube": 1272,
-    "spotify": null
+    "spotify": 2856
   },
   {
     "date": "2026-12-25",
     "number": 29,
     "youtube": 6895,
-    "spotify": null
+    "spotify": 22209
   },
   {
     "date": "2026-12-25",
     "number": 30,
-    "youtube": 4391,
-    "spotify": null
+    "youtube": 4395,
+    "spotify": 8852
   },
   {
     "date": "2026-12-25",
     "number": 31,
     "youtube": 530,
-    "spotify": null
+    "spotify": 6606
   },
   {
     "date": "2026-12-25",
     "number": 32,
-    "youtube": 4584,
-    "spotify": null
+    "youtube": 4587,
+    "spotify": 4866
   },
   {
     "date": "2026-12-25",
     "number": 33,
     "youtube": 1384,
-    "spotify": null
+    "spotify": 3022
   },
   {
     "date": "2026-12-25",
     "number": 34,
     "youtube": 6273,
-    "spotify": null
+    "spotify": 5957
   },
   {
     "date": "2026-12-25",
     "number": 35,
     "youtube": 14020,
-    "spotify": null
+    "spotify": 15372
   },
   {
     "date": "2026-12-25",
     "number": 36,
     "youtube": 74,
-    "spotify": null
+    "spotify": 3142
   },
   {
     "date": "2026-12-25",
     "number": 37,
     "youtube": 2403,
-    "spotify": null
+    "spotify": 11126
   },
   {
     "date": "2026-12-25",
     "number": 38,
     "youtube": 2004,
-    "spotify": null
+    "spotify": 2362
   },
   {
     "date": "2026-12-25",
     "number": 39,
     "youtube": 15211,
-    "spotify": null
+    "spotify": 21684
   },
   {
     "date": "2026-12-25",
     "number": 40,
     "youtube": 2687,
-    "spotify": null
+    "spotify": 4160
   },
   {
     "date": "2026-12-25",
     "number": 41,
     "youtube": 2560,
-    "spotify": null
+    "spotify": 5225
   },
   {
     "date": "2026-12-25",
     "number": 42,
     "youtube": 177,
-    "spotify": null
+    "spotify": 3805
   },
   {
     "date": "2026-12-25",
     "number": 43,
     "youtube": 123,
-    "spotify": null
+    "spotify": 3229
   },
   {
     "date": "2026-12-25",
     "number": 44,
     "youtube": 2268,
-    "spotify": null
+    "spotify": 15106
   },
   {
     "date": "2026-12-25",
     "number": 45,
     "youtube": 7070,
-    "spotify": null
+    "spotify": 16646
   },
   {
     "date": "2026-12-25",
     "number": 46,
     "youtube": 4065,
-    "spotify": null
+    "spotify": 25476
   },
   {
     "date": "2026-12-25",
     "number": 47,
     "youtube": 1103,
-    "spotify": null
+    "spotify": 2919
   },
   {
     "date": "2026-12-25",
     "number": 48,
     "youtube": 1360,
-    "spotify": null
+    "spotify": 20228
   },
   {
     "date": "2026-12-25",
     "number": 49,
     "youtube": 1050,
-    "spotify": null
+    "spotify": 7573
   },
   {
     "date": "2026-12-25",
     "number": 50,
     "youtube": 6040,
-    "spotify": null
+    "spotify": 11755
+  },
+  {
+    "date": "2026-12-25",
+    "number": 51,
+    "youtube": null,
+    "spotify": 1965
   },
   {
     "date": "2026-12-25",
     "number": 52,
     "youtube": 4652,
-    "spotify": null
+    "spotify": 2814
   },
   {
     "date": "2026-12-25",
     "number": 53,
     "youtube": 2206,
-    "spotify": null
+    "spotify": 3746
   },
   {
     "date": "2026-12-25",
     "number": 54,
     "youtube": 4143,
-    "spotify": null
+    "spotify": 6801
+  },
+  {
+    "date": "2026-12-25",
+    "number": 55,
+    "youtube": null,
+    "spotify": 5839
   },
   {
     "date": "2026-12-25",
     "number": 56,
     "youtube": 2504,
-    "spotify": null
+    "spotify": 5107
   },
   {
     "date": "2026-12-25",
     "number": 57,
-    "youtube": 20181,
-    "spotify": null
+    "youtube": 20221,
+    "spotify": 29001
   },
   {
     "date": "2026-12-25",
     "number": 58,
     "youtube": 2334,
-    "spotify": null
+    "spotify": 5169
   },
   {
     "date": "2026-12-25",
     "number": 59,
     "youtube": 2616,
-    "spotify": null
+    "spotify": 1996
   },
   {
     "date": "2026-12-25",
     "number": 60,
     "youtube": 5197,
-    "spotify": null
+    "spotify": 9467
   }
 ]
