@@ -34,7 +34,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=11bd819f" />
+  <link rel="stylesheet" href="assets/style.css?v=79515f5c" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -168,29 +168,30 @@
 
     <!-- HEATMAP -->
     <section id="panel-map" class="hidden space-y-4">
-      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
-          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een gemeente voor de nummers.</p>
-        </div>
-        <div class="flex flex-wrap gap-3">
-          <select id="mapText" aria-label="Tekst op de kaart" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option value="places">Met plaatsnamen</option>
-            <option value="numbers">Met cijfers</option>
-          </select>
-          <select id="mapMetric" aria-label="Hoogte en kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-            <option value="streams">Toon streams</option>
-            <option value="count">Toon deelnemers</option>
-          </select>
-        </div>
-      </div>
       <div class="grid lg:grid-cols-2 gap-4 items-start">
-        <div class="bg-surface/50 p-3 rounded-xl shadow-sm border border-slate-200">
-          <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
-            <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
+        <div>
+          <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
+            <div class="flex flex-wrap gap-2 mt-2 mb-3">
+              <div role="radiogroup" aria-label="Hoogte en kleur op" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
+                <label class="cursor-pointer"><input type="radio" name="mapMetric" value="streams" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Streams</span></label>
+                <label class="cursor-pointer"><input type="radio" name="mapMetric" value="count" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Deelnemers</span></label>
+              </div>
+              <div role="radiogroup" aria-label="Tekst op de kaart" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
+                <label class="cursor-pointer"><input type="radio" name="mapText" value="places" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Plaatsnamen</span></label>
+                <label class="cursor-pointer"><input type="radio" name="mapText" value="numbers" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Cijfers</span></label>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
+              <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
+            </div>
+            <div class="relative">
+              <svg id="mapSvg" role="group" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
+              <div id="mapPopup" role="dialog" aria-label="Inzendingen uit deze plaats" class="hidden absolute z-10 w-64 max-w-full bg-surface rounded-lg shadow-xl border border-slate-300 p-3 text-sm"></div>
+            </div>
+            <p class="text-xs text-slate-600 mt-2">Hoe hoger het blok, hoe meer. Elke regio heeft een eigen kleur. Tik op een vlaggetje voor de inzendingen uit die plaats, of op een blok voor de hele gemeente. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
           </div>
-          <svg id="mapSvg" role="img" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
-          <p class="text-xs text-slate-600 mt-2">Pins: de plaatsen van de inzendingen. Tik op een blok of pin voor de nummers. Kies "Met cijfers" voor de streams per gemeente (dln = deelnemers). k = duizend. Grenzen: Kadaster via PDOK.</p>
+          <p id="mapEmpty" class="text-xs text-slate-600 mt-2 px-1"></p>
         </div>
         <div class="space-y-4">
           <div id="mapDetail" aria-live="polite" class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
@@ -263,6 +264,7 @@
     const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
     let mapData = null;
     let mapSelected = null;
+    let mapPlace = null; // plaats waarvan het venstertje op de kaart open staat
     let updated = {};
 
     // De namen worden herhaald tot het hele scherm gevuld is, ook op grote monitoren; namen breken niet af.
@@ -277,6 +279,8 @@
       }
     }
     addEventListener('resize', renderBackdrop);
+    addEventListener('resize', () => { if (mapPlace) renderPlace(mapHeights); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && mapPlace) closePlace(); });
 
     async function loadData() {
       // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
@@ -504,9 +508,52 @@
 
     function selectMunicipality(name) {
       mapSelected = name;
+      mapPlace = null;
       renderMap();
       // Op een smal scherm staan de details onder de kaart; schuif ze in beeld.
       document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    const mapChoice = name => document.querySelector(`input[name="${name}"]:checked`).value;
+
+    function selectPlace(name) {
+      const place = mapGeometry().pins.find(p => p.name === name);
+      mapPlace = mapPlace === name ? null : name;
+      mapSelected = place.opens || place.municipality;
+      renderMap();
+    }
+
+    function closePlace() {
+      const name = mapPlace;
+      mapPlace = null;
+      renderMap();
+      document.querySelector(`#mapSvg g[data-place="${name}"]`)?.focus({ preventScroll: true });
+    }
+
+    // Het venstertje staat naast het vlaggetje, altijd binnen de kaart.
+    function renderPlace(heights) {
+      const popup = document.getElementById('mapPopup');
+      const place = mapPlace && mapGeometry().pins.find(p => p.name === mapPlace);
+      popup.classList.toggle('hidden', !place);
+      if (!place) return;
+      const acts = artists.filter(a => a.city === place.name).map(standing).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+      const municipality = place.opens || place.municipality;
+      popup.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div><h3 class="text-base font-bold leading-tight">${place.name}</h3>
+          <p class="text-xs text-slate-600">Gemeente ${municipality}</p></div>
+          <button onclick="closePlace()" aria-label="Sluiten" class="shrink-0 -m-2 p-2 w-9 h-9 leading-none text-lg text-slate-600 hover:text-slate-900">×</button>
+        </div>
+        <ul class="mt-1 divide-y divide-slate-200">${acts.map(r => `
+          <li class="py-1.5"><a href="${artistPage(r.artist)}" class="flex justify-between gap-3 group"><span class="min-w-0"><span class="block font-semibold leading-tight group-hover:underline">${r.artist.artist}</span><span class="block text-xs text-slate-600">${r.artist.title}</span></span><span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></a></li>`).join('')}</ul>`;
+      const box = document.getElementById('mapSvg').getBoundingClientRect();
+      const { width, height } = mapGeometry(), scale = box.width / (width + 16);
+      const x = (place.base[0] + 8) * scale, y = (place.base[1] - heights[place.municipality] + 30) * scale;
+      const w = popup.offsetWidth, h = popup.offsetHeight;
+      const left = Math.max(0, Math.min(box.width - w, x - w / 2));
+      const above = y - 36 * scale - h - 4;
+      popup.style.left = `${(left / box.width * 100).toFixed(2)}%`;
+      popup.style.top = `${above > -40 ? above : y + 14}px`;
     }
 
     // ---- Kaart in 3D: elke gemeente is een blok; hoe meer, hoe hoger. ----
@@ -607,23 +654,23 @@
     }
 
     // Zoekt voor elke plaatsnaam een plek dicht bij de pin, zonder over andere namen of pins te vallen.
-    function placeNames(heights, size) {
+    function placeNames(heights, size, k) {
       const { pins, width, height } = mapGeometry();
       const ruler = document.createElement('canvas').getContext('2d');
       ruler.font = `700 ${size}px ${getComputedStyle(document.body).fontFamily}`;
       const high = size * 1.05;
       const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
       const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-      const fixed = pins.map(p => box(p.base[0], p.base[1] - heights[p.municipality] - 8, 13, 17));
+      const fixed = pins.map(p => { const x = p.base[0], y = p.base[1] - heights[p.municipality]; return [x - 2, y - 24 * k, x + 17 * k, y]; });
       for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) {
         fixed.push(side === 'end' ? [width - 175, y - 16, width + 5, y + 24] : [-5, y - 16, 205, y + 24]);
       }
       for (const p of pins) {
-        const w = ruler.measureText(p.name).width + 5, x = p.base[0], y = p.base[1] - heights[p.municipality] - 9;
-        p.options = [[x + w / 2 + 7, y, 0], [x - w / 2 - 7, y, 0], [x, y - high / 2 - 7, 1], [x, y + high / 2 + 10, 2]];
+        const w = ruler.measureText(p.name).width + 5, x = p.base[0], y = p.base[1] - heights[p.municipality];
+        p.options = [[x + w / 2 + 18 * k, y - 17 * k, 0], [x - w / 2 - 3, y - 14 * k, 0], [x + 7 * k, y + high / 2 + 1, 1], [x + 7 * k, y - 24 * k - high / 2, 1]];
         for (let away = 8; away <= 72; away += 8) for (let turn = 0; turn < 16; turn++) {
           const angle = turn * Math.PI / 8;
-          p.options.push([x + Math.cos(angle) * (w / 2 + 6 + away), y + Math.sin(angle) * (high / 2 + 7 + away), 8 + away * 1.6]);
+          p.options.push([x + Math.cos(angle) * (w / 2 + 6 + away), y - 12 * k + Math.sin(angle) * (high / 2 + 10 + away), 8 + away * 1.6]);
         }
         p.options = p.options.map(([ox, oy, cost]) => {
           const at = box(ox, oy, w, high);
@@ -693,7 +740,7 @@
         document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
         return;
       }
-      const metric = document.getElementById('mapMetric').value;
+      const metric = mapChoice('mapMetric');
       const list = municipalityTotals();
       const max = Math.max(1, ...list.map(m => m[metric]));
       const share = m => m[metric] / max;
@@ -716,10 +763,10 @@
       const shade = (color, k) => css(color.map(v => Math.round(v * k)));
       const big = phone ? 18 : 13.5;
       const goal = Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
-      const showPins = document.getElementById('mapText').value === 'places';
-      const nameSize = phone ? 14.5 : 12;
+      const showPins = mapChoice('mapText') === 'places';
+      const nameSize = phone ? 14.5 : 12, flag = phone ? 1.1 : 1;
       placeLabels(goal);
-      if (showPins) placeNames(goal, nameSize);
+      if (showPins) placeNames(goal, nameSize, flag);
       const pinColor = isDark() ? '#ffffff' : '#111827', pinEdge = isDark() ? '#111827' : '#ffffff';
       svg.innerHTML = `
         <defs><filter id="mapBlur" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="9" /></filter></defs>
@@ -745,26 +792,57 @@
             : phone ? `<text y="7" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
             : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="12" font-size="11">${m.count} dln</text>`}</g>`;
         }).join('')}
-        ${!showPins ? '' : shape.pins.map((p, i) => (p.far ? `<g data-pin="${i}"><path d="M0 -10L${p.dx.toFixed(1)} ${p.dy.toFixed(1)}" stroke="${pinColor}" stroke-width="1" opacity="0.75" /></g>` : '')).join('')}
+        ${!showPins ? '' : shape.pins.map((p, i) => (p.far ? `<g data-pin="${i}"><path d="M0 0L${p.dx.toFixed(1)} ${p.dy.toFixed(1)}" stroke="${pinColor}" stroke-width="1" opacity="0.75" /></g>` : '')).join('')}
         ${!showPins ? '' : shape.pins.map((p, i) => `
-        <g data-pin="${i}" style="cursor:pointer">
+        <g data-pin="${i}" data-place="${p.name}" class="map-flag" tabindex="0" role="button" aria-label="${p.name}: toon de inzendingen" style="cursor:pointer">
           <title>${p.name}: ${artists.filter(a => a.city === p.name).map(a => a.artist).join(', ')}</title>
-          <path data-name="${p.opens || p.municipality}" d="M0 0C-1.5 -4 -5 -6.5 -5 -10.5A5 5 0 1 1 5 -10.5C5 -6.5 1.5 -4 0 0Z" fill="${pinColor}" stroke="${pinEdge}" stroke-width="1.2" />
-          <circle cy="-10.5" r="1.9" fill="${pinEdge}" style="pointer-events:none" />
-          <text data-name="${p.opens || p.municipality}" x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
+          <circle cx="${6 * flag}" cy="${-13 * flag}" r="${phone ? 20 : 14}" fill="transparent" />
+          <g transform="scale(${(flag * (p.name === mapPlace ? 1.45 : 1)).toFixed(2)})">
+            <path d="M0 0V-23M0 -22.5C4 -25 9 -20 15 -22.5V-12.5C9 -10 4 -15 0 -12.5Z" fill="none" stroke="${pinEdge}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M0 -22.5C4 -25 9 -20 15 -22.5V-19.17C9 -16.67 4 -21.67 0 -19.17Z" fill="#c81e1e" />
+            <path d="M0 -19.17C4 -21.67 9 -16.67 15 -19.17V-15.83C9 -13.33 4 -18.33 0 -15.83Z" fill="#facc15" />
+            <path d="M0 -15.83C4 -18.33 9 -13.33 15 -15.83V-12.5C9 -10 4 -15 0 -12.5Z" fill="#15803d" />
+            <path d="M0 0V-23" stroke="${pinColor}" stroke-width="1.7" stroke-linecap="round" />
+          </g>
+          <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
         </g>`).join('')}`;
       growMap(goal);
-      svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
+      // Vlaggetjes staan soms dicht bij elkaar: neem het dichtstbijzijnde.
+      const flagAt = e => {
+        const own = e.target.closest('g[data-place]');
+        if (!own || e.target.tagName === 'text') return own?.dataset.place;
+        const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+        const away = p => Math.hypot(p.base[0] + 7 * flag - point.x, p.base[1] - goal[p.municipality] - 14 * flag - point.y);
+        return shape.pins.reduce((a, b) => (away(b) < away(a) ? b : a)).name;
+      };
+      svg.onclick = e => {
+        const place = flagAt(e);
+        if (place) selectPlace(place);
+        else if (e.target.dataset.name) selectMunicipality(e.target.dataset.name);
+        else if (mapPlace) closePlace();
+      };
+      svg.onkeydown = e => {
+        const place = e.target.closest('g[data-place]')?.dataset.place;
+        if (!place || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        selectPlace(place);
+        document.querySelector('#mapPopup a')?.focus({ preventScroll: true });
+      };
+      if (!showPins) mapPlace = null;
+      renderPlace(goal);
 
       document.getElementById('mapDetail').innerHTML = !picked
-        ? '<p class="text-slate-600">Tik op een gemeente op de kaart of in de tabel om de deelnemers te zien.</p>'
+        ? '<p class="text-slate-600">Tik op een blok op de kaart of een gemeente in de tabel om de deelnemers te zien.</p>'
         : `<h3 class="text-base font-bold">${picked.name}</h3>
            <p class="text-slate-600">${picked.region} · ${formatCount(picked.streams)} streams · ${picked.count} ${picked.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
            <ul class="mt-2 divide-y divide-slate-100">${picked.acts.map(r => `
              <li class="py-1.5 flex justify-between gap-3"><span><a href="${artistPage(r.artist)}" class="font-semibold hover:underline">${r.artist.artist}</a> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
              <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
 
-      const table = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
+      const sorted = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
+      const table = sorted.filter(m => m.count);
+      const empty = sorted.filter(m => !m.count).map(m => m.name);
+      document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
       document.getElementById('mapTable').innerHTML = table.map(m => `
         <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100' : ''}">
           <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
