@@ -50,3 +50,16 @@
 .header-text {
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
 }
+
+/* Balken in de Tracker groeien bij het openen. */
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    animation: grow 0.7s ease-out;
+  }
+}
+
+@keyframes grow {
+  from {
+    width: 0;
+  }
+}

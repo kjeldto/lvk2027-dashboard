@@ -15,9 +15,13 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=b6390e76" />
+  <link rel="stylesheet" href="assets/style.css?v=fd45a216" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
+  <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
+  <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none" aria-hidden="true">
+    <div id="backdrop" class="absolute -inset-1/4 -rotate-6 text-justify text-2xl leading-relaxed font-extrabold uppercase text-slate-900 opacity-[0.045] dark:opacity-[0.055]"></div>
+  </div>
   <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
       <div>
@@ -111,8 +115,8 @@
       <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold">Verloop per dag</h2>
-            <p class="text-xs text-slate-500">Het totaal verschijnt pas als van een nummer alle beschikbare bronnen bekend zijn.</p>
+            <h2 id="streamsTitle" class="text-lg font-bold">Verloop per dag</h2>
+            <p id="streamsHint" class="text-sm text-slate-600"></p>
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="metricSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
@@ -127,7 +131,10 @@
           </div>
         </div>
         <div id="chartPicker" class="hidden max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-1 text-sm"></div>
-        <div class="h-[460px]"><canvas id="streamsChart"></canvas></div>
+        <div id="streamsLayout" class="grid grid-cols-1 gap-x-8 gap-y-4">
+          <div id="chartBox" class="hidden relative min-w-0 h-80 sm:h-[480px] lg:col-span-2"><canvas id="streamsChart" role="img" aria-label="Lijngrafiek van de streams per dag"></canvas></div>
+          <ol id="streamsList" class="min-w-0"></ol>
+        </div>
         <p id="streamsEmptyNote" class="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3 hidden">Voor deze keuze zijn nog geen cijfers.</p>
       </div>
     </section>
@@ -217,12 +224,19 @@
     let mapSelected = null;
     let updated = {};
 
+    // Vaak genoeg herhaald om ook een groot scherm te vullen; namen breken niet af.
+    function renderBackdrop() {
+      const names = artists.map(a => a.artist.replaceAll(' ', '\u00a0')).join('  •  ');
+      document.getElementById('backdrop').textContent = Array(12).fill(names).join('  •  ');
+    }
+
     async function loadData() {
       // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
       const load = file => fetch(`./data/${file}.json`, { cache: 'no-cache' }).then(res => (res.ok ? res.json() : null)).catch(() => null);
       const [a, s, m, u] = await Promise.all([load('artists'), load('snapshots'), load('gemeenten'), load('updated')]);
       artists = a || [];
       snapshots = s || [];
+      renderBackdrop();
       mapData = m;
       updated = u || {};
       if (finalistsKnown()) {
@@ -565,7 +579,7 @@
           <td class="py-2 pr-3 text-slate-600">${a.title}</td>
           <td class="py-2 pr-3 font-mono text-xs">${a.youtubeVideoId || '-'}</td>
           <td class="py-2 pr-3 font-mono text-xs">${/\/track\/(\w{22})/.exec(a.spotifyUrl)?.[1] || '-'}</td>
-          <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-700 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
+          <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-800 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
         </tr>
       `).join('');
     }
@@ -607,38 +621,162 @@
         const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
         return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
       };
-      const allDates = [...new Set(snapshots.map(s => s.date))].sort();
-      const dates = allDates.filter(d => rows.some(r => pointOn(r, d) !== null));
-      note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
-      note.classList.toggle('hidden', dates.length > 0);
+      const enough = count => count >= Math.max(1, rows.length / 2);
+      const measured = [...new Set(snapshots.map(s => s.date))].sort()
+        .filter(d => rows.some(r => pointOn(r, d) !== null));
+      // De lijnen beginnen op de eerste dag waarop minstens de helft van de nummers een cijfer heeft.
+      const dates = measured.slice(measured.findIndex(d => enough(rows.filter(r => pointOn(r, d) !== null).length)));
+      const lines = dates.length > 1 && enough(rows.filter(r => dates.filter(d => pointOn(r, d) !== null).length > 1).length);
 
-      const COLORS = theme().lines;
-      const datasets = rows.map((r, idx) => ({
-        label: r.artist.artist,
-        data: dates.map(d => pointOn(r, d)),
-        borderColor: COLORS[idx % COLORS.length],
-        backgroundColor: COLORS[idx % COLORS.length],
-        borderDash: DASHES[Math.floor(idx / COLORS.length)],
-        spanGaps: true,
-        borderWidth: 2,
-        pointRadius: 4,
-        pointHoverRadius: 6
-      }));
+      note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
+      note.classList.toggle('hidden', measured.length > 0);
+      document.getElementById('streamsLayout').classList.toggle('lg:grid-cols-3', lines);
+      document.getElementById('chartBox').classList.toggle('hidden', !lines);
+      document.getElementById('streamsTitle').textContent = lines || !measured.length ? 'Verloop per dag' : `Stand op ${longDay(measured.at(-1))}`;
+      document.getElementById('streamsHint').textContent = lines
+        ? 'Wijs een nummer aan of tik erop om de lijn uit te lichten.'
+        : 'Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek met het verloop.';
+
       if (streamsChart) streamsChart.destroy();
+      streamsChart = null;
+      renderStreamsList(rows, metric, lines);
+      if (lines) drawLines(rows, dates, pointOn);
+    }
+
+    const longDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d));
+    const shortDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
+    const lineColor = idx => theme().lines[idx % theme().lines.length];
+    const lineDash = idx => DASHES[Math.floor(idx / theme().lines.length)];
+
+    // Ranglijst onder of naast de grafiek; met lijnen is dit ook de legenda.
+    function renderStreamsList(rows, metric, lines) {
+      const list = rows.map((r, idx) => ({ r, idx, value: currentValue(r, metric) }))
+        .filter(x => x.value !== null).sort((x, y) => y.value - x.value);
+      const max = list[0]?.value || 1;
+      document.getElementById('streamsList').innerHTML = list.map(({ r, idx, value }, place) => {
+        const a = r.artist;
+        const image = `
+          <span class="relative shrink-0 ${lines ? 'w-8 h-8' : 'w-11 h-11'} rounded-md overflow-hidden bg-slate-200">
+            ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+          </span>`;
+        if (lines) return `
+          <li><button type="button" data-line="${idx}" aria-pressed="false" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-slate-100">
+            <svg viewBox="0 0 20 4" class="shrink-0 w-5 h-1" aria-hidden="true"><line x1="1" y1="2" x2="19" y2="2" stroke="${lineColor(idx)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${lineDash(idx).map(n => n * 0.8).join(' ')}" /></svg>
+            ${image}
+            <span class="flex-1 min-w-0"><span class="block font-semibold truncate">${a.artist}</span><span class="block text-xs text-slate-500 truncate">${a.title}</span></span>
+            <span class="font-semibold tabular-nums">${formatCount(value)}</span>
+          </button></li>`;
+        return `
+          <li class="flex items-center gap-3 py-2">
+            <span class="w-5 shrink-0 text-right font-bold text-slate-500 tabular-nums">${place + 1}</span>
+            ${image}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="min-w-0 truncate text-sm"><span class="font-semibold">${a.artist}</span> <span class="text-slate-500">${a.title}</span></span>
+                <span class="text-sm font-bold tabular-nums">${formatCount(value)}</span>
+              </div>
+              <div class="mt-1.5 h-2.5 rounded-full bg-slate-100"><div class="bar h-full rounded-full bg-gradient-to-r from-red-700 to-yellow-500" style="width:${Math.max(1, value / max * 100)}%"></div></div>
+            </div>
+          </li>`;
+      }).join('');
+
+      let fixed = null;
+      document.querySelectorAll('#streamsList [data-line]').forEach(button => {
+        const idx = Number(button.dataset.line);
+        button.onmouseenter = button.onfocus = () => highlightLine(idx);
+        button.onmouseleave = button.onblur = () => highlightLine(fixed);
+        button.onclick = () => {
+          fixed = fixed === idx ? null : idx;
+          document.querySelectorAll('#streamsList [data-line]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.line) === fixed)));
+          highlightLine(fixed);
+        };
+      });
+    }
+
+    // Eén lijn uitlichten: de rest wordt lichter, de gekozen lijn dikker met een zachte vulling eronder.
+    function highlightLine(active) {
+      if (!streamsChart) return;
+      streamsChart.data.datasets.forEach((d, idx) => {
+        const on = active === null || idx === active;
+        d.borderColor = d.pointBackgroundColor = on ? lineColor(idx) : `${lineColor(idx)}2e`;
+        d.borderWidth = idx === active ? 4 : 2.5;
+        d.fill = idx === active ? 'start' : false;
+        d.order = idx === active ? -1 : 0;
+      });
+      streamsChart.update('none');
+    }
+
+    function drawLines(rows, dates, pointOn) {
+      const { surface, muted, grid, text } = theme();
+      const datasets = rows.map((r, idx) => {
+        const data = dates.map(d => pointOn(r, d));
+        const last = data.findLastIndex(v => v !== null);
+        return {
+          label: r.artist.artist,
+          data,
+          borderColor: lineColor(idx),
+          backgroundColor: `${lineColor(idx)}1f`,
+          borderDash: lineDash(idx),
+          borderWidth: 2.5,
+          borderCapStyle: 'round',
+          borderJoinStyle: 'round',
+          cubicInterpolationMode: 'monotone',
+          spanGaps: true,
+          clip: false,
+          // Alleen een stip op de laatste meting, met een randje in de achtergrondkleur.
+          pointRadius: data.map((v, i) => i === last ? 5 : 0),
+          pointHoverRadius: 6,
+          pointBackgroundColor: lineColor(idx),
+          pointBorderColor: surface,
+          pointHoverBorderColor: surface,
+          pointBorderWidth: 2,
+          pointHoverBorderWidth: 2
+        };
+      });
+      const guide = {
+        id: 'guide',
+        beforeDatasetsDraw(chart) {
+          const point = chart.tooltip?.getActiveElements()[0]?.element;
+          if (!point) return;
+          const { ctx, chartArea } = chart;
+          ctx.save();
+          ctx.strokeStyle = muted;
+          ctx.globalAlpha = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(point.x, chartArea.top);
+          ctx.lineTo(point.x, chartArea.bottom);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
       streamsChart = new Chart(document.getElementById('streamsChart'), {
         type: 'line',
-        data: { labels: dates.map(d => formatDate(d).slice(0, 5)), datasets },
+        data: { labels: dates.map(shortDay), datasets },
+        plugins: [guide],
         options: {
           responsive: true,
           maintainAspectRatio: false,
           locale: 'nl-NL',
+          animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 700, easing: 'easeOutCubic' },
+          layout: { padding: { top: 8, right: 10 } },
+          font: { family: getComputedStyle(document.body).fontFamily },
           plugins: {
-            legend: { position: 'bottom', labels: { color: theme().muted, usePointStyle: true, pointStyle: 'line' } },
-            tooltip: { itemSort: (x, y) => y.parsed.y - x.parsed.y }
+            legend: { display: false },
+            tooltip: {
+              itemSort: (x, y) => y.parsed.y - x.parsed.y,
+              backgroundColor: surface, borderColor: grid, borderWidth: 1, cornerRadius: 10, padding: 12, caretSize: 0, caretPadding: 12,
+              titleColor: text, bodyColor: text, titleFont: { size: 13 }, bodySpacing: 5, boxWidth: 9, boxHeight: 9, boxPadding: 6, usePointStyle: true,
+              callbacks: {
+                title: items => longDay(dates[items[0].dataIndex]),
+                label: item => `${item.dataset.label}: ${formatCount(item.parsed.y)}`,
+                labelColor: item => ({ borderColor: lineColor(item.datasetIndex), backgroundColor: lineColor(item.datasetIndex) }),
+                labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 })
+              }
+            }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { color: theme().muted } },
-            y: { grid: { color: theme().grid }, ticks: { color: theme().muted, precision: 0 } }
+            x: { grid: { display: false }, border: { display: false }, ticks: { color: muted, maxRotation: 0, autoSkipPadding: 16, padding: 6 } },
+            y: { grid: { color: grid }, border: { display: false }, ticks: { color: muted, maxTicksLimit: 6, padding: 8, callback: v => v >= 1000 ? `${(v / 1000).toLocaleString('nl-NL')}k` : formatCount(v) } }
           },
           interaction: { mode: 'index', intersect: false }
         }
