@@ -142,11 +142,44 @@ function standing(a) {
 function valueOn(row, metric, date) {
   const at = source => {
     const list = row[source].list;
-    return (list.filter(r => r.date <= date).at(-1) || list[0])?.value ?? null;
+    const reading = list.filter(r => r.date <= date).at(-1) || list[0];
+    if (!reading) return null;
+    return metric === 'perDay' ? reading.value / daysOnline(row.artist, reading.date) : reading.value;
   };
-  if (metric !== 'total') return at(metric);
+  if (metric === 'perDay' && !releaseDate(row.artist)) return null;
+  if (metric === 'youtube' || metric === 'spotify') return at(metric);
   const values = [at('youtube'), at('spotify')].filter(v => v !== null);
-  return values.length ? values.reduce((x, y) => x + y, 0) : null;
+  if (!values.length) return null;
+  const sum = values.reduce((x, y) => x + y, 0);
+  return metric === 'perDay' ? Math.round(sum) : sum;
+}
+
+// De laatste eerdere dag waarop bijna alle nummers een cijfer kregen. Een dag met maar een
+// paar cijfers telt niet mee, want dan lijken nummers te stijgen of dalen door ontbrekende cijfers.
+function comparisonDay(rows, metric) {
+  const sources = metric === 'youtube' || metric === 'spotify' ? [metric] : ['youtube', 'spotify'];
+  const latest = sources.flatMap(s => rows.map(r => r[s].last?.date ?? '')).sort().at(-1);
+  const dates = [...new Set(sources.flatMap(s => rows.flatMap(r => r[s].list.map(x => x.date))))].filter(d => d < latest).sort();
+  return dates.findLast(date => sources.every(s => {
+    const known = rows.filter(r => r[s].last);
+    return known.length && known.filter(r => r[s].list.some(x => x.date === date)).length >= known.length * 0.9;
+  })) ?? null;
+}
+
+// Hoeveel plaatsen een nummer steeg (positief) of daalde (negatief); null zolang er niets te vergelijken is.
+function placesMoved(rows, metric) {
+  const date = ['total', 'perDay', 'youtube', 'spotify'].includes(metric) ? comparisonDay(rows, metric) : null;
+  if (!date) return { date: null, moved: () => null };
+  const now = ranks(rows, r => currentValue(r, metric)), before = ranks(rows, r => valueOn(r, metric, date));
+  return { date, moved: number => (now.get(number) && before.get(number) ? before.get(number) - now.get(number) : null) };
+}
+
+function moveArrow(moved, date) {
+  if (moved === null) return '';
+  const places = `${Math.abs(moved)} ${Math.abs(moved) === 1 ? 'plaats' : 'plaatsen'}`, since = `sinds ${shortDay(date)}`;
+  const [sign, color, text] = moved > 0 ? [`▲ ${moved}`, 'text-green-800', `${places} gestegen ${since}`]
+    : moved < 0 ? [`▼ ${-moved}`, 'text-danger', `${places} gedaald ${since}`] : ['=', 'text-slate-500', `Gelijk gebleven ${since}`];
+  return `<span class="font-semibold whitespace-nowrap ${color}" title="${text}"><span aria-hidden="true">${sign}</span><span class="sr-only">${text}</span></span>`;
 }
 
 const currentValue = (row, metric) =>
@@ -182,10 +215,8 @@ function renderStandings() {
     .filter(a => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group))
     .map(standing);
 
-  const youtubeDates = [...new Set(rows.flatMap(r => r.youtube.list.map(x => x.date)))].sort();
-  const previousDate = youtubeDates.at(-2);
   const now = ranks(rows, r => currentValue(r, metric));
-  const before = previousDate && ['total', 'youtube', 'spotify'].includes(metric) ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
+  const { date: since, moved } = placesMoved(rows, metric);
 
   const describe = (label, source) => {
     if (!updated[source]) return `${label}: nog geen cijfers`;
@@ -198,7 +229,7 @@ function renderStandings() {
     group === 'finalists' ? `${kind} van de 20 finalisten` :
     group === 'all' ? `${kind} van de 60 halvefinalisten` : `${kind} halve finale ${group}`;
   document.getElementById('standingsUpdated').textContent =
-    `${describe('YouTube', 'youtube')}\n${describe('Spotify', 'spotify')}`;
+    `${describe('YouTube', 'youtube')}\n${describe('Spotify', 'spotify')}${since ? `\n▲ ▼ plaatsen gestegen of gedaald sinds ${shortDay(since)}` : ''}`;
 
   const onSpotify = rows.filter(r => r.spotify.available);
   const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
@@ -212,13 +243,9 @@ function renderStandings() {
   document.getElementById('standingsBody').innerHTML = visible.map(r => {
     const a = r.artist;
     const rank = now.get(a.number);
-    const old = before?.get(a.number);
-    const moved = rank && old ? old - rank : 0;
-    const arrow = moved > 0 ? `<span class="text-green-800" title="Gestegen">▲${moved}</span>` :
-      moved < 0 ? `<span class="text-danger" title="Gedaald">▼${-moved}</span>` : '';
     return `
       <tr class="border-b border-slate-100 align-top">
-        <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
+        <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${moveArrow(moved(a.number), since)}</div></td>
         <td class="py-2.5 pr-2 lg:pr-3">
           <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span></div>
           <div class="text-slate-600">${a.title}</div>
@@ -1078,6 +1105,7 @@ async function renderArtist() {
   const total = r => currentValue(r, 'total');
   const place = ranks(rows, total).get(a.number);
   const semi = rows.filter(r => r.artist.semiFinal === a.semiFinal);
+  const { date: since, moved } = placesMoved(rows, 'total');
   const semiPlace = ranks(semi, total).get(a.number);
   const dates = [...new Set(snapshots.map(s => s.date))].sort().filter(d => pointFor(row, 'total', d) !== null);
   const tile = (label, value, sub, strong) => `
@@ -1111,7 +1139,7 @@ async function renderArtist() {
       </div>
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
-      <div class="col-span-2 lg:col-span-1">${tile('Positie', place ?? '–', `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
+      <div class="col-span-2 lg:col-span-1">${tile('Positie', `${place ?? '–'} <span class="text-sm align-middle">${moveArrow(moved(a.number), since)}</span>`, `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
       ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
       ${tile('Per dag', row.perDay === null ? '–' : formatCount(row.perDay), row.days === null ? '&nbsp;' : `gemiddeld over ${row.days} ${row.days === 1 ? 'dag' : 'dagen'}`)}
       ${source('YouTube', row.youtube)}
