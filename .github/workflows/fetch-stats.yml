@@ -69,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/build-pages.mjs
-          git add index.html deelnemer assets
+          git add index.html sitemap.xml deelnemer assets
           if git diff --cached --quiet; then
             exit 0
           fi

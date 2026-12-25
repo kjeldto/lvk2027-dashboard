@@ -1,0 +1,1225 @@
+// Programmacode van de LVK Monitor; wordt gedeeld door index.html en alle deelnemerspagina's.
+let artists = [];
+let snapshots = [];
+let streamsChart = null;
+
+// Acht goed te onderscheiden kleuren; daarna dezelfde kleuren met een streeplijn.
+const THEMES = {
+  light: {
+    lines: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+    text: '#191919', muted: '#666666', grid: '#e7e7e7', surface: '#ffffff'
+  },
+  // Op een donkere achtergrond valt licht het meest op: daar is lichter dus meer.
+  dark: {
+    lines: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+    text: '#f1f5f9', muted: '#b0bed0', grid: '#334155', surface: '#172033'
+  }
+};
+const theme = () => THEMES[isDark() ? 'dark' : 'light'];
+const DASHES = [[], [7, 4], [2, 3]];
+const MAX_LINES = THEMES.light.lines.length * DASHES.length;
+let chosen = new Set();
+const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
+let mapData = null;
+let activeTab = 'standings';
+let mapSelected = null;
+let mapRegion = null; // regio waarop is ingezoomd
+let mapView = null; // deel van de kaart dat in beeld is: x, y, breedte, hoogte
+let mapShown = null; // idem, tijdens het in- of uitzoomen
+let mapPlace = null; // plaats waarvan het venstertje op de kaart open staat
+let updated = {};
+
+// De namen worden herhaald tot het hele scherm gevuld is, ook op grote monitoren; namen breken niet af.
+function renderBackdrop() {
+  if (!artists.length) return;
+  const box = document.getElementById('backdrop');
+  const text = box.firstElementChild;
+  const names = artists.map(a => a.artist.replaceAll(' ', '\u00a0')).join('  •  ') + '  •  ';
+  if (!text.textContent) text.textContent = names.repeat(4);
+  for (let i = 0; i < 20 && text.offsetHeight < box.clientHeight + 80; i++) {
+    text.textContent += names.repeat(Math.max(1, Math.ceil(text.textContent.length / names.length * (box.clientHeight + 80 - text.offsetHeight) / text.offsetHeight)));
+  }
+}
+addEventListener('resize', renderBackdrop);
+addEventListener('resize', () => { if (mapSelected) renderPlace(mapHeights); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mapSelected) closePlace(true); else if (mapRegion) zoomRegion(null, true); });
+
+// De kaart is het zwaarste onderdeel en wordt pas opgehaald als iemand dat tabblad opent.
+let mapLoading = null;
+function loadMap() {
+  return mapLoading ??= loadJson('gemeenten').then(data => {
+    mapData = data;
+    if (!data) mapLoading = null; // volgende keer opnieuw proberen
+  });
+}
+
+// Tekent alleen het tabblad dat open staat; de rest volgt pas als het nodig is.
+async function drawTab(name) {
+  if (!artists.length) return;
+  if (name === 'overview' && !document.getElementById('overviewList').children.length) renderOverview();
+  if (name === 'sources') renderSources();
+  if (name === 'streams') {
+    if (!document.getElementById('chartPicker').children.length) renderChartPicker();
+    renderStreamsChart();
+  }
+  if (name === 'map') {
+    await loadMap();
+    if (activeTab === 'map') renderMap();
+  }
+}
+
+async function loadData() {
+  // Het ophalen is al begonnen in de kop van de pagina.
+  const [a, s, u] = await Promise.all(earlyData);
+  artists = a || [];
+  snapshots = s || [];
+  renderBackdrop();
+  updated = u || {};
+  if (ARTIST) {
+    renderArtist();
+    document.documentElement.classList.remove('loading');
+    return;
+  }
+  if (finalistsKnown()) {
+    const group = document.getElementById('standingsGroup');
+    group.insertAdjacentHTML('afterbegin', '<option value="finalists">De 20 finalisten</option>');
+    group.value = 'finalists';
+  }
+  renderStandings();
+  mapSelected = history.state?.map ?? null;
+  document.documentElement.classList.remove('loading');
+  await drawTab(activeTab);
+  if (history.state?.y) scrollTo(0, history.state.y);
+}
+
+const formatDate = d => d.split('-').reverse().join('-');
+const formatCount = n => n.toLocaleString('nl-NL');
+const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+const seasonOver = () => today() > LAST_DAY;
+const finalistsKnown = () => artists.filter(a => a.finalist === true).length === 20;
+
+const available = (a, source) =>
+  source === 'youtube' ? !!a.youtubeVideoId && a.youtubeVideoId !== '-' : (a.spotifyUrl || '').startsWith('https://');
+
+// Alle echte metingen van een nummer bij één bron, oudste eerst.
+const readings = (a, source) => snapshots
+  .filter(s => s.number === a.number && Number.isFinite(s[source]))
+  .map(s => ({ date: s.date, value: s[source] }))
+  .sort((x, y) => x.date.localeCompare(y.date));
+
+const releaseDate = a => {
+  const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(a.releaseDate || '');
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+};
+// Dagen vanaf de release tot een meting; op de releasedag zelf telt het als één dag.
+const daysOnline = (a, date) => Math.max(1, Math.round((Date.parse(date) - Date.parse(releaseDate(a))) / 86400000));
+
+function standing(a) {
+  const result = { artist: a };
+  for (const source of ['youtube', 'spotify']) {
+    const list = available(a, source) ? readings(a, source) : [];
+    const last = list.at(-1);
+    const previous = list.at(-2);
+    result[source] = {
+      available: available(a, source), list, last,
+      growth: last && previous ? last.value - previous.value : null, previous
+    };
+  }
+  const { youtube, spotify } = result;
+  const known = [youtube, spotify].filter(s => s.last);
+  result.total = known.length ? known.reduce((sum, s) => sum + s.last.value, 0) : null;
+  // Per bron delen door de dagen tot de eigen meting, zodat een ouder cijfer eerlijk meetelt.
+  const released = known.length && releaseDate(a);
+  result.perDay = released ? Math.round(known.reduce((sum, s) => sum + s.last.value / daysOnline(a, s.last.date), 0)) : null;
+  result.days = released ? daysOnline(a, known.map(s => s.last.date).sort().at(-1)) : null;
+  result.provisional = [youtube, spotify].some(s => s.available && !s.last) ||
+    !!(youtube.last && spotify.last && spotify.last.date < youtube.last.date);
+  return result;
+}
+
+// Stand op een eerdere dag. Was een bron toen nog onbekend, dan telt de eerste bekende
+// meting, zodat een nieuw opgehaald cijfer geen schijnbare sprong veroorzaakt.
+function valueOn(row, metric, date) {
+  const at = source => {
+    const list = row[source].list;
+    return (list.filter(r => r.date <= date).at(-1) || list[0])?.value ?? null;
+  };
+  if (metric !== 'total') return at(metric);
+  const values = [at('youtube'), at('spotify')].filter(v => v !== null);
+  return values.length ? values.reduce((x, y) => x + y, 0) : null;
+}
+
+const currentValue = (row, metric) =>
+  metric === 'total' ? row.total :
+  metric === 'perDay' ? row.perDay :
+  metric.endsWith('Growth') ? row[metric.replace('Growth', '')].growth :
+  row[metric].last?.value ?? null;
+
+function ranks(rows, value) {
+  const values = rows.map(value).filter(v => v !== null);
+  return new Map(rows.map(row => {
+    const v = value(row);
+    return [row.artist.number, v === null ? null : 1 + values.filter(x => x > v).length];
+  }));
+}
+
+function sourceCell(source, data, compact) {
+  const name = compact ? `${source === 'youtube' ? 'YouTube' : 'Spotify'}: ` : '';
+  if (!data.last) return `<span class="text-slate-500" title="${data.available ? 'Nog niet opgehaald' : 'Niet beschikbaar'}">${name}–</span>`;
+  // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
+  const count = source === 'spotify' && data.last.value === 0 ? '&lt; 1.000' : formatCount(data.last.value);
+  const growth = data.growth === null ? '' :
+    `<span class="${data.growth > 0 ? 'text-green-800' : 'text-slate-500'}" title="Sinds ${formatDate(data.previous.date)}">${data.growth > 0 ? '+' : ''}${formatCount(data.growth)}</span>`;
+  return compact
+    ? `<span class="text-slate-700">${name}${count}</span>${growth ? ` <span>(${growth})</span>` : ''}`
+    : `<div class="font-medium">${count}</div><div class="text-xs whitespace-nowrap">${growth}</div>`;
+}
+
+function renderStandings() {
+  const group = document.getElementById('standingsGroup').value;
+  const metric = document.getElementById('standingsSort').value;
+  const rows = artists
+    .filter(a => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group))
+    .map(standing);
+
+  const youtubeDates = [...new Set(rows.flatMap(r => r.youtube.list.map(x => x.date)))].sort();
+  const previousDate = youtubeDates.at(-2);
+  const now = ranks(rows, r => currentValue(r, metric));
+  const before = previousDate && ['total', 'youtube', 'spotify'].includes(metric) ? ranks(rows, r => valueOn(r, metric, previousDate)) : null;
+
+  const describe = (label, source) => {
+    if (!updated[source]) return `${label}: nog geen cijfers`;
+    const at = new Date(updated[source]);
+    const part = options => new Intl.DateTimeFormat('nl-NL', { timeZone: 'Europe/Amsterdam', ...options }).format(at);
+    return `${label}: bijgewerkt op ${part({ day: '2-digit', month: '2-digit', year: 'numeric' })} om ${part({ hour: '2-digit', minute: '2-digit' })} uur`;
+  };
+  const kind = seasonOver() ? 'Eindstand' : 'Tussenstand';
+  document.getElementById('standingsTitle').textContent =
+    group === 'finalists' ? `${kind} van de 20 finalisten` :
+    group === 'all' ? `${kind} van de 60 halvefinalisten` : `${kind} halve finale ${group}`;
+  document.getElementById('standingsUpdated').textContent =
+    `${describe('YouTube', 'youtube')}\n${describe('Spotify', 'spotify')}`;
+
+  const onSpotify = rows.filter(r => r.spotify.available);
+  const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
+  const note = document.getElementById('standingsNote');
+  note.classList.toggle('hidden', spotifyKnown === onSpotify.length);
+  note.textContent = `Spotify is nu bekend voor ${spotifyKnown} van de ${onSpotify.length} nummers en komt er stap voor stap bij. Tot die tijd telt bij de andere nummers alleen YouTube mee. Kies "Stand op YouTube" voor een eerlijke vergelijking.`;
+
+  const visible = [...rows]
+    .sort((x, y) => (now.get(x.artist.number) ?? Infinity) - (now.get(y.artist.number) ?? Infinity) || x.artist.number - y.artist.number);
+
+  document.getElementById('standingsBody').innerHTML = visible.map(r => {
+    const a = r.artist;
+    const rank = now.get(a.number);
+    const old = before?.get(a.number);
+    const moved = rank && old ? old - rank : 0;
+    const arrow = moved > 0 ? `<span class="text-green-800" title="Gestegen">▲${moved}</span>` :
+      moved < 0 ? `<span class="text-danger" title="Gedaald">▼${-moved}</span>` : '';
+    return `
+      <tr class="border-b border-slate-100 align-top">
+        <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
+        <td class="py-2.5 pr-2 lg:pr-3">
+          <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span></div>
+          <div class="text-slate-600">${a.title}</div>
+          <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
+          <div class="sm:hidden text-xs mt-1 space-y-0.5">
+            <div>${sourceCell('youtube', r.youtube, true)}</div>
+            <div>${sourceCell('spotify', r.spotify, true)}</div>
+          </div>
+        </td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.city}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.region}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">
+          <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
+          ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
+        </td>
+        <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums">
+          <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
+          ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
+          ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
+        </td>
+      </tr>`;
+  }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+}
+
+// Elke regio heeft een eigen kleur, van bijna leeg tot vol. shift schuift de regio iets
+// los van de rest, zodat er op de kaart ruimte tussen de regio's zit.
+const REGIONS = {
+  'Noord-Limburg': { shift: [6, -22], label: ['end', 28], tints: ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'] },
+  'Midden-Limburg': { shift: [0, 0], label: ['start', 482], tints: ['#ffedd5', '#fdba74', '#f97316', '#c2410c', '#7c2d12'] },
+  'Westelijke Mijnstreek': { shift: [-10, 20], label: ['start', 572], tints: ['#ede9fe', '#c4b5fd', '#8b5cf6', '#6d28d9', '#4c1d95'] },
+  'Parkstad Limburg': { shift: [22, 20], label: ['end', 481], tints: ['#d1fae5', '#6ee7b7', '#10b981', '#047857', '#064e3b'] },
+  'Maastricht/Heuvelland': { shift: [0, 44], label: ['start', 672], tints: ['#fce7f3', '#f9a8d4', '#ec4899', '#be185d', '#831843'] },
+  grey: { tints: ['#f1f5f9', '#cbd5e1', '#64748b', '#334155', '#0f172a'] }
+};
+const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+
+// Hoe verder van de achtergrondkleur, hoe meer: donkerder in de lichte modus, lichter in de donkere.
+function heatColor(region, share) {
+  const tints = REGIONS[region].tints;
+  const steps = (isDark() ? [...tints].reverse() : tints.slice(1)).map(rgb);
+  const pos = Math.min(share, 1) * (steps.length - 1);
+  const i = Math.min(Math.floor(pos), steps.length - 2);
+  return steps[i].map((v, k) => Math.round(v + (steps[i + 1][k] - v) * (pos - i)));
+}
+// Zonder deelnemers: alleen een zweem van de regiokleur over de achtergrond.
+const emptyColor = region => isDark()
+  ? rgb(theme().surface).map((v, k) => Math.round(v + (rgb(REGIONS[region].tints[2])[k] - v) * 0.16))
+  : rgb(REGIONS[region].tints[0]).map(v => Math.round(v + (255 - v) * 0.35));
+const css = color => `rgb(${color.join(',')})`;
+// Zwart of wit, welke van de twee het meeste contrast geeft.
+function inkOn(color) {
+  const [r, g, b] = color.map(v => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#111111' : '#ffffff';
+}
+
+const shortCount = n => n >= 1000
+  ? `${(n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: n < 10000 ? 1 : 0, maximumFractionDigits: n < 10000 ? 1 : 0 })}k`
+  : String(n);
+
+function municipalityTotals() {
+  const rows = artists.map(standing);
+  return mapData.municipalities.map(m => {
+    const acts = rows.filter(r => r.artist.municipality === m.name).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+    return { ...m, acts, count: acts.length, streams: acts.reduce((sum, r) => sum + (r.total ?? 0), 0) };
+  });
+}
+
+// Toont de nummers van een gemeente in het venstertje op de kaart; nog een keer tikken sluit het.
+function selectMunicipality(name, keyboard) {
+  if (mapSelected === name && !mapPlace) return closePlace(keyboard);
+  mapSelected = name;
+  mapPlace = null;
+  if (mapRegion && mapData.municipalities.find(m => m.name === name).region !== mapRegion) mapRegion = null;
+  renderMap();
+  showPopup(keyboard);
+}
+
+function showPopup(keyboard) {
+  const popup = document.getElementById('mapPopup');
+  popup.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (keyboard) popup.querySelector('button').focus({ preventScroll: true });
+}
+
+function textWidth(text, weight, size) {
+  const ruler = document.createElement('canvas').getContext('2d');
+  ruler.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  return ruler.measureText(text).width;
+}
+
+const mapChoice = name => document.querySelector(`input[name="${name}"]:checked`).value;
+
+// Alleen bij bediening met het toetsenbord verspringt de focus mee.
+function zoomRegion(name, keyboard) {
+  const before = mapRegion;
+  mapRegion = name;
+  mapPlace = null;
+  mapSelected = null;
+  renderMap();
+  if (!keyboard) return;
+  if (name) document.querySelector('#mapZoom button').focus({ preventScroll: true });
+  else document.querySelector(`#mapSvg g[data-region="${before}"]`)?.focus({ preventScroll: true });
+}
+
+// Welk deel van de kaart past bij de gekozen regio?
+function regionView(heights) {
+  const { order, width, height } = mapGeometry();
+  const full = [-8, -30, width + 16, height + 60];
+  if (!mapRegion) return full;
+  const blocks = order.filter(b => b.region === mapRegion);
+  const xs = blocks.flatMap(b => b.points.map(p => p[0]));
+  const left = Math.min(...xs), right = Math.max(...xs);
+  const top = Math.min(...blocks.flatMap(b => b.points.map(p => p[1] - heights[b.name]))) - 24;
+  const bottom = Math.max(...blocks.flatMap(b => b.points.map(p => p[1]))) + 14;
+  const w = Math.max(right - left + 50, full[2] / 2.4), h = Math.max(bottom - top, w * 0.75);
+  return [(left + right - w) / 2, (top + bottom - h) / 2, w, h];
+}
+
+let zoomFrame = 0;
+function showView(goal) {
+  cancelAnimationFrame(zoomFrame);
+  const svg = document.getElementById('mapSvg'), from = mapShown;
+  const set = view => { mapShown = view; svg.setAttribute('viewBox', view.map(v => v.toFixed(1)).join(' ')); };
+  if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches || from.every((v, i) => Math.abs(v - goal[i]) < 0.1)) return set(goal);
+  const start = performance.now();
+  const step = now => {
+    const time = Math.min(1, Math.max(0, (now - start) / 600)), ease = 1 - (1 - time) ** 3;
+    set(from.map((v, i) => v + (goal[i] - v) * ease));
+    if (time < 1) zoomFrame = requestAnimationFrame(step);
+  };
+  set(from);
+  zoomFrame = requestAnimationFrame(step);
+}
+
+function selectPlace(name, keyboard) {
+  if (mapPlace === name) return closePlace(keyboard);
+  const place = mapGeometry().pins.find(p => p.name === name);
+  mapPlace = name;
+  mapSelected = place.opens || place.municipality;
+  renderMap();
+  showPopup(keyboard);
+}
+
+function closePlace(keyboard) {
+  const from = mapPlace ? `#mapSvg g[data-place="${mapPlace}"]` : `#mapTable button[data-name="${mapSelected}"]`;
+  mapPlace = null;
+  mapSelected = null;
+  renderMap();
+  if (keyboard) document.querySelector(from)?.focus({ preventScroll: true });
+}
+
+// Het venstertje staat bij het vlaggetje of het blok, altijd binnen de kaart.
+function renderPlace(heights) {
+  const popup = document.getElementById('mapPopup');
+  popup.classList.toggle('hidden', !mapSelected);
+  if (!mapSelected) return;
+  const place = mapPlace && mapGeometry().pins.find(p => p.name === mapPlace);
+  const block = mapGeometry().order.find(b => b.name === (place ? place.municipality : mapSelected));
+  const acts = artists.filter(a => (place ? a.city === place.name : a.municipality === mapSelected)).map(standing).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+  const streams = acts.reduce((sum, r) => sum + (r.total ?? 0), 0);
+  popup.setAttribute('aria-label', `Inzendingen uit ${place ? place.name : mapSelected}`);
+  popup.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div><h3 class="text-base font-bold leading-tight">${place ? place.name : mapSelected}</h3>
+      <p class="text-xs text-slate-600">${place ? `Gemeente ${mapSelected}` : `${block.region} · ${acts.length} ${acts.length === 1 ? 'inzending' : 'inzendingen'} · ${formatCount(streams)} streams`}</p></div>
+      <button onclick="closePlace(event.detail === 0)" aria-label="Sluiten" class="shrink-0 -m-2 p-2 w-9 h-9 leading-none text-lg text-slate-600 hover:text-slate-900">×</button>
+    </div>
+    ${acts.length ? '' : '<p class="mt-1 text-slate-600">Geen inzendingen.</p>'}
+    <ul class="mt-1 max-h-[60vh] overflow-y-auto divide-y divide-slate-200">${acts.map(r => `
+      <li class="py-1.5"><a href="${artistPage(r.artist)}" class="flex justify-between gap-3 group"><span class="min-w-0"><span class="block font-semibold leading-tight group-hover:underline">${r.artist.artist}</span><span class="block text-xs text-slate-600">${r.artist.title}${place ? '' : ` (${r.artist.city})`}</span></span><span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></a></li>`).join('')}</ul>`;
+  const box = document.getElementById('mapSvg').getBoundingClientRect(), base = place ? place.base : block.label;
+  const scale = box.width / mapView[2];
+  const x = (base[0] - mapView[0]) * scale, y = (base[1] - heights[block.name] - mapView[1]) * scale;
+  const w = popup.offsetWidth, h = popup.offsetHeight;
+  const left = Math.max(0, Math.min(box.width - w, x - w / 2));
+  const above = y - (place ? 30 * scale * mapUnit : 14) - h - 4;
+  popup.style.left = `${(left / box.width * 100).toFixed(2)}%`;
+  popup.style.top = `${above > -40 ? above : y + 14}px`;
+}
+
+// ---- Kaart in 3D: elke gemeente is een blok; hoe meer, hoe hoger. ----
+const MAP_ANGLE = -20 * Math.PI / 180, MAP_TILT = 0.66, MAP_TALL = 62, MAP_LOW = 6;
+let mapShape = null; // vaste vormen, eenmalig berekend
+let mapHeights = null; // hoogtes die nu te zien zijn
+let mapFrame = 0;
+let placedLabels = '', placedNames = '';
+let mapUnit = 1; // ingezoomd wordt alles groter; tekst en vlaggetjes rekenen dat hiermee terug
+
+function mapGeometry() {
+  if (mapShape) return mapShape;
+  const project = ([x, y]) => [x * Math.cos(MAP_ANGLE) - y * Math.sin(MAP_ANGLE), (x * Math.sin(MAP_ANGLE) + y * Math.cos(MAP_ANGLE)) * MAP_TILT];
+  const points = (path, [dx, dy]) => [...path.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => project([+m[1] + dx, +m[2] + dy]));
+  const blocks = mapData.municipalities.map(m => {
+    const shift = REGIONS[m.region].shift;
+    return { name: m.name, region: m.region, points: points(m.path, shift), label: project([m.label[0] + shift[0], m.label[1] + shift[1]]) };
+  });
+  const xs = blocks.flatMap(b => b.points.map(p => p[0])), ys = blocks.flatMap(b => b.points.map(p => p[1]));
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const move = p => [p[0] - left, p[1] - top];
+  for (const b of blocks) {
+    b.points = b.points.map(move);
+    b.label = move(b.label);
+    const next = i => b.points[(i + 1) % b.points.length];
+    const turn = Math.sign(b.points.reduce((sum, p, i) => sum + p[0] * next(i)[1] - next(i)[0] * p[1], 0));
+    // Alleen wanden die naar de kijker wijzen, in drie tinten naar hun richting.
+    b.walls = [[], [], []];
+    b.points.forEach((p, i) => {
+      const q = next(i), nx = (q[1] - p[1]) * turn, ny = (p[0] - q[0]) * turn;
+      if (ny <= 0) return;
+      const slant = nx / Math.hypot(nx, ny);
+      b.walls[slant < -0.35 ? 0 : slant < 0.45 ? 1 : 2].push(p[0] < q[0] ? [p, q] : [q, p]);
+    });
+  }
+  // Van achter naar voren tekenen: per verticale lijn kijken welke gemeente achter welke ligt.
+  const behind = blocks.map(() => blocks.map(() => 0));
+  for (let x = 2; x < Math.max(...xs) - left; x += 5) {
+    const cuts = blocks.map((b, k) => {
+      const hits = b.points.flatMap((p, i) => {
+        const q = b.points[(i + 1) % b.points.length];
+        return (p[0] <= x) === (q[0] <= x) ? [] : [p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])];
+      });
+      return { k, y: hits.reduce((s, v) => s + v, 0) / hits.length, n: hits.length };
+    }).filter(c => c.n);
+    for (const a of cuts) for (const b of cuts) if (a.y < b.y) behind[a.k][b.k]++;
+  }
+  const rest = new Set(blocks.keys()), order = [];
+  while (rest.size) {
+    const blocked = k => [...rest].reduce((sum, j) => sum + Math.max(0, behind[j][k] - behind[k][j]), 0);
+    const first = [...rest].reduce((a, b) => (blocked(b) < blocked(a) ? b : a));
+    rest.delete(first);
+    order.push(blocks[first]);
+  }
+  const line = list => `M${list.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}Z`;
+  order.forEach(b => {
+    b.top = line(b.points);
+    // De vaste stukken van elke wand liggen klaar; tijdens het groeien veranderen alleen de twee bovenste punten.
+    b.wallParts = b.walls.map(wall => wall.map(([p, q]) => [`M${p[0].toFixed(1)} `, p[1], `L${q[0].toFixed(1)} `, q[1], `V${q[1].toFixed(1)}L${p[0].toFixed(1)} ${p[1].toFixed(1)}Z`]));
+  });
+  const ground = mapData.regions.map(region => line(points(region.path, REGIONS[region.name].shift).map(move)));
+  const pins = (mapData.places || []).map(place => {
+    const block = order.find(b => b.name === place.municipality), shift = REGIONS[block.region].shift;
+    return { ...place, base: move(project([place.at[0] + shift[0], place.at[1] + shift[1]])) };
+  });
+  return (mapShape = { order, ground, pins, width: Math.max(...xs) - left, height: Math.max(...ys) - top });
+}
+
+// Zet elk cijfer midden op het deel van het blok dat niet achter een ander blok schuilgaat.
+function placeLabels(heights) {
+  const { order } = mapGeometry();
+  const inside = (list, x, y) => {
+    let hit = false;
+    for (let i = 0, j = list.length - 1; i < list.length; j = i++) {
+      const [ax, ay] = list[i], [bx, by] = list[j];
+      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) hit = !hit;
+    }
+    return hit;
+  };
+  const boxes = order.map(b => {
+    const xs = b.points.map(p => p[0]), ys = b.points.map(p => p[1]);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  });
+  order.forEach((b, k) => {
+    const h = heights[b.name], [x0, y0, x1, y1] = boxes[k], free = [], taken = [];
+    for (let x = x0 - 5; x <= x1 + 5; x += 5) for (let y = y0 - 5; y <= y1 + 5; y += 5) {
+      let open = inside(b.points, x, y);
+      for (let c = k + 1; open && c < order.length; c++) {
+        const tall = heights[order[c].name], [cx0, cy0, cx1, cy1] = boxes[c], sy = y - h;
+        if (x < cx0 || x > cx1 || sy < cy0 - tall || sy > cy1) continue;
+        for (let up = 0; open && up <= tall; up += 5) if (inside(order[c].points, x, sy + up)) open = false;
+        if (open && inside(order[c].points, x, sy + tall)) open = false;
+      }
+      (open ? free : taken).push([x, y]);
+    }
+    let best = -1;
+    for (const [x, y] of free) {
+      let room = Infinity;
+      for (const [ox, oy] of taken) room = Math.min(room, ((x - ox) / 1.5) ** 2 + (y - oy) ** 2);
+      if (room > best) { best = room; b.label = [x, y]; }
+    }
+    b.tight = best < 40; // bijna helemaal verborgen: geen plek voor een cijfer
+  });
+}
+
+const mapPins = () => mapGeometry().pins.filter(p => !mapRegion || mapGeometry().order.find(b => b.name === p.municipality).region === mapRegion);
+
+// Zoekt voor elke plaatsnaam een plek dicht bij de pin, zonder over andere namen of pins te vallen.
+function placeNames(heights, size, k) {
+  const { width } = mapGeometry(), pins = mapPins(), u = mapUnit;
+  const [vx, vy, vw, vh] = mapView;
+  const ruler = document.createElement('canvas').getContext('2d');
+  ruler.font = `700 ${size * 8}px ${getComputedStyle(document.body).fontFamily}`;
+  const high = size * 1.05;
+  const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+  const fixed = pins.map(p => { const x = p.base[0], y = p.base[1] - heights[p.municipality]; return [x - k, y - 18 * k, x + 12 * k, y]; });
+  if (!mapRegion) for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) {
+    fixed.push(side === 'end' ? [width - 175, y - 16, width + 5, y + 24] : [-5, y - 16, 205, y + 24]);
+  }
+  for (const p of pins) {
+    const w = ruler.measureText(p.name).width / 8 + 5 * u, x = p.base[0], y = p.base[1] - heights[p.municipality];
+    p.options = [[x + w / 2 + 12 * k, y - 13 * k, 0], [x - w / 2 - 2 * k, y - 10 * k, 0], [x + 5 * k, y + high / 2 + u, 1], [x + 5 * k, y - 18 * k - high / 2, 1]];
+    for (let away = 8; away <= 72; away += 8) for (let turn = 0; turn < 16; turn++) {
+      const angle = turn * Math.PI / 8;
+      p.options.push([x + Math.cos(angle) * (w / 2 + (6 + away) * u), y - 9 * k + Math.sin(angle) * (high / 2 + (8 + away) * u), 8 + away * 1.6]);
+    }
+    p.options = p.options.map(([ox, oy, cost]) => {
+      const at = box(ox, oy, w, high);
+      const out = (Math.max(0, vx + 2 - at[0]) + Math.max(0, at[2] - vx - vw + 2) + Math.max(0, vy + 4 - at[1]) + Math.max(0, at[3] - vy - vh + 4)) / u;
+      return { x: ox, y: oy, at, cost: cost + out * 60 + fixed.reduce((sum, f) => sum + cover(at, f), 0) * 3 / u / u };
+    });
+    p.spot = null;
+  }
+  for (let round = 0; round < 6; round++) for (const p of pins) {
+    let best = Infinity;
+    for (const option of p.options) {
+      let cost = option.cost;
+      for (const other of pins) if (other !== p && other.spot && cost < best) cost += cover(option.at, other.spot.at) * 3 / u / u;
+      if (cost < best) { best = cost; p.spot = option; }
+    }
+  }
+  for (const p of pins) {
+    const h = heights[p.municipality];
+    p.dx = p.spot.x - p.base[0];
+    p.dy = p.spot.y - p.base[1] + h;
+    p.far = p.spot !== p.options[0] && p.options.indexOf(p.spot) > 3;
+  }
+}
+
+function setMapHeights(heights) {
+  mapHeights = heights;
+  const svg = document.getElementById('mapSvg');
+  for (const b of mapGeometry().order) {
+    const h = heights[b.name];
+    const group = svg.querySelector(`g[data-block="${b.name}"]`);
+    group.querySelectorAll('.wall').forEach((wall, i) => {
+      let d = '';
+      for (const [start, y1, middle, y2, end] of b.wallParts[i]) d += start + Math.round((y1 - h) * 10) / 10 + middle + Math.round((y2 - h) * 10) / 10 + end;
+      wall.setAttribute('d', d);
+    });
+    group.querySelector('.top').setAttribute('transform', `translate(0 ${-h})`);
+    svg.querySelector(`g[data-label="${b.name}"]`).setAttribute('transform', `translate(${b.label[0]} ${b.label[1] - h})`);
+    if (b.tight) svg.querySelector(`g[data-label="${b.name}"] text[data-empty]`)?.remove();
+  }
+  for (const pin of svg.querySelectorAll('g[data-pin]')) {
+    const p = mapGeometry().pins[pin.dataset.pin];
+    pin.setAttribute('transform', `translate(${p.base[0].toFixed(1)} ${(p.base[1] - heights[p.municipality]).toFixed(1)})`);
+  }
+}
+
+// De blokken groeien naar hun nieuwe hoogte, van achter naar voren.
+function growMap(goal) {
+  cancelAnimationFrame(mapFrame);
+  const names = mapGeometry().order.map(b => b.name);
+  const visible = !document.getElementById('panel-map').classList.contains('hidden');
+  const from = mapHeights || Object.fromEntries(names.map(n => [n, 0]));
+  if (!visible) return setMapHeights(Object.fromEntries(names.map(n => [n, 0])));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || names.every(n => from[n] === goal[n])) return setMapHeights(goal);
+  const start = performance.now();
+  const step = now => {
+    let busy = false;
+    setMapHeights(Object.fromEntries(names.map((n, i) => {
+      const time = Math.min(1, Math.max(0, (now - start - i * 14) / 750));
+      if (time < 1) busy = true;
+      return [n, time < 1 ? from[n] + (goal[n] - from[n]) * (1 - (1 - time) ** 3) : goal[n]];
+    })));
+    if (busy) mapFrame = requestAnimationFrame(step);
+  };
+  setMapHeights(from);
+  mapFrame = requestAnimationFrame(step);
+}
+
+function renderMap() {
+  if (!mapData) {
+    document.getElementById('mapEmpty').textContent = 'De kaart kon niet worden geladen.';
+    return;
+  }
+  const showPins = mapChoice('mapText') === 'places';
+  if (!showPins && mapPlace) mapPlace = mapSelected = null; // zonder vlaggetjes ook geen venstertje erbij
+  const list = municipalityTotals();
+  const max = Math.max(1, ...list.map(m => m.streams));
+  const share = m => m.streams / max;
+
+  document.getElementById('mapScale').style.background = `linear-gradient(to right, ${[0, .25, .5, .75, 1].map(s => css(heatColor('grey', s))).join(',')})`;
+  document.getElementById('mapMin').textContent = 'Kleursterkte: weinig';
+  document.getElementById('mapMax').textContent = `${formatCount(max)} streams`;
+
+  const svg = document.getElementById('mapSvg');
+  const shape = mapGeometry();
+  const phone = matchMedia('(max-width: 639px)').matches;
+  const picked = list.find(m => m.name === mapSelected);
+  const regions = mapData.regions.map(region => {
+    const inside = list.filter(m => m.region === region.name);
+    return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
+  });
+  const fill = m => (m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
+  const byName = new Map(list.map(m => [m.name, m]));
+  const shade = (color, k) => css(color.map(v => Math.round(v * k)));
+  const goal = Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
+  mapView = regionView(goal);
+  // Ingezoomd is er ruimte voor iets grotere tekst.
+  mapUnit = mapView[2] / (shape.width + 16) * (mapRegion ? (phone ? 1.4 : 1.15) : 1);
+  const u = mapUnit, big = (phone ? 18 : 13.5) * u;
+  const nameSize = (phone ? 14.5 : 12) * u, flag = (phone ? 1.15 : 1) * u;
+  const pins = mapPins(), outside = name => mapRegion && name !== mapRegion;
+  // Plekken zoeken voor cijfers en namen is rekenwerk; alleen opnieuw als er iets aan de maten verandert.
+  const heightsKey = JSON.stringify(goal), namesKey = JSON.stringify([goal, nameSize, flag, mapRegion]);
+  if (heightsKey !== placedLabels) placeLabels(goal);
+  if (showPins && namesKey !== placedNames) placeNames(goal, nameSize, flag);
+  placedLabels = heightsKey;
+  if (showPins) placedNames = namesKey;
+  const pinColor = isDark() ? '#ffffff' : '#111827', pinEdge = isDark() ? '#111827' : '#ffffff';
+  svg.innerHTML = `
+    <defs><filter id="mapBlur" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="9" /></filter></defs>
+    <g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map((d, i) => (outside(mapData.regions[i].name) ? '' : `<path d="${d}" />`)).join('')}</g>
+    ${shape.order.map(b => {
+      const m = byName.get(b.name), color = fill(m), chosen = m === picked;
+      return `
+    <g data-block="${m.name}" class="map-block" style="${outside(m.region) ? 'opacity:.13;pointer-events:none' : 'cursor:pointer'}">
+      <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
+      ${[0.8, 0.66, 0.52].map(k => `<path class="wall" data-name="${m.name}" fill="${shade(color, k)}" stroke="${shade(color, k)}" stroke-width="0.6" stroke-linejoin="round" />`).join('')}
+      <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" stroke="${chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${(chosen ? 4 : 1.2) * (mapRegion ? 0.6 : 1)}" stroke-linejoin="round" />
+    </g>`;
+    }).join('')}
+    ${mapRegion ? '' : regions.map(region => {
+      const [side, y] = REGIONS[region.name].label, end = side === 'end';
+      const x = end ? shape.width + 2 : -2, size = phone ? 17 : 14, dy = phone ? 20 : 18;
+      const stats = `${shortCount(region.streams)} · ${region.count} deelnemers`, color = REGIONS[region.name].tints[isDark() ? 1 : 3];
+      const glass = x + (end ? -1 : 1) * (textWidth(stats, 400, size) + 14);
+      return `<g data-region="${region.name}" class="map-region" tabindex="0" role="button" aria-label="${region.name} ${stats}, inzoomen" style="cursor:pointer">
+        <title>Inzoomen op ${region.name}</title>
+        <rect x="${end ? x - 180 : x - 4}" y="${y - 20}" width="184" height="${dy + 28}" fill="transparent" />
+        <text x="${x}" y="${y}" text-anchor="${side}" fill="${theme().text}"><tspan font-size="19" font-weight="800" fill="${color}">${region.name}</tspan> <tspan x="${x}" dy="${dy}" font-size="${size}">${stats}</tspan></text>
+        <circle cx="${glass.toFixed(1)}" cy="${y + dy - 5}" r="9" class="fill-surface" />
+        <path transform="translate(${glass.toFixed(1)} ${y + dy - 5})" d="M3.4 3.4L7 7M4.8 0A4.8 4.8 0 1 1 -4.8 0A4.8 4.8 0 1 1 4.8 0M-2.2 0H2.2M0 -2.2V2.2" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" />
+      </g>`;
+    }).join('')}
+    ${shape.order.map(b => {
+      const m = byName.get(b.name);
+      if (showPins || outside(m.region)) return `<g data-label="${m.name}"></g>`;
+      return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="${4 * u}" font-size="${12 * u}">0</text>`)
+        : phone ? `<text y="${7 * u}" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
+        : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="${12 * u}" font-size="${11 * u}">${m.count} dln</text>`}</g>`;
+    }).join('')}
+    ${!showPins ? '' : pins.map(p => (p.far ? `<g data-pin="${shape.pins.indexOf(p)}"><path d="M0 0L${p.dx.toFixed(1)} ${p.dy.toFixed(1)}" stroke="${pinColor}" stroke-width="${u}" opacity="0.6" /></g>` : '')).join('')}
+    ${!showPins ? '' : pins.map(p => `
+    <g data-pin="${shape.pins.indexOf(p)}" data-place="${p.name}" class="map-flag" tabindex="0" role="button" aria-label="${p.name}: toon de inzendingen" style="cursor:pointer">
+      <title>${p.name}: ${artists.filter(a => a.city === p.name).map(a => a.artist).join(', ')}</title>
+      <circle cx="${5 * flag}" cy="${-10 * flag}" r="${(phone ? 20 : 14) * u}" fill="transparent" />
+      <g transform="scale(${(flag * (p.name === mapPlace ? 1.35 : 1)).toFixed(3)})" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 0V-17M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="none" stroke="${pinEdge}" stroke-width="2.4" />
+        <path d="M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="${p.name === mapPlace ? '#dc2626' : pinColor}" />
+        <path d="M0 0V-17" stroke="${pinColor}" stroke-width="1" />
+      </g>
+      <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="${3 * u}" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
+    </g>`).join('')}`;
+  showView(mapView);
+  growMap(goal);
+  const zoomed = regions.find(region => region.name === mapRegion), zoomBar = document.getElementById('mapZoom');
+  zoomBar.classList.toggle('hidden', !zoomed);
+  zoomBar.classList.toggle('flex', !!zoomed);
+  document.getElementById('mapZoomText').innerHTML = zoomed ? `<strong>${zoomed.name}</strong> <span class="text-slate-600">· ${formatCount(zoomed.streams)} streams · ${zoomed.count} deelnemers</span>` : '';
+  // Vlaggetjes staan soms dicht bij elkaar: neem het dichtstbijzijnde.
+  // Telefoons verschuiven een tik soms naar een element ernaast; gebruik het punt dat echt is aangeraakt.
+  let touched = null;
+  svg.onpointerdown = e => { touched = [e.clientX, e.clientY]; };
+  const flagAt = e => {
+    const [x, y] = touched || [e.clientX, e.clientY], target = document.elementFromPoint(x, y) || e.target;
+    const own = target.closest('g[data-place]');
+    if (!own || target.tagName === 'text') return own?.dataset.place;
+    const point = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+    const away = p => Math.hypot(p.base[0] + 5 * flag - point.x, p.base[1] - goal[p.municipality] - 13.5 * flag - point.y);
+    return pins.reduce((a, b) => (away(b) < away(a) ? b : a)).name;
+  };
+  svg.onclick = e => {
+    const place = flagAt(e), region = e.target.closest('g[data-region]')?.dataset.region;
+    if (region) zoomRegion(region);
+    else if (place) selectPlace(place);
+    else if (e.target.dataset.name) selectMunicipality(e.target.dataset.name);
+    else if (mapSelected) closePlace();
+  };
+  svg.onkeydown = e => {
+    const place = e.target.closest('g[data-place]')?.dataset.place, region = e.target.closest('g[data-region]')?.dataset.region;
+    if ((!place && !region) || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (region) return zoomRegion(region, true);
+    selectPlace(place, true);
+  };
+  renderPlace(goal);
+
+  const sorted = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
+  const table = sorted.filter(m => m.count);
+  // Balkje in de regiokleur achter elke rij, naar het aantal streams.
+  const bar = m => `${REGIONS[m.region].tints[2]}${isDark() ? '4d' : '38'}`;
+  const empty = sorted.filter(m => !m.count).map(m => m.name);
+  document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
+  document.getElementById('mapTable').innerHTML = table.map(m => `
+    <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100 font-semibold' : ''}" style="background-image:linear-gradient(${bar(m)},${bar(m)});background-size:${(share(m) * 100).toFixed(1)}% 100%;background-repeat:no-repeat">
+      <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name, event.detail === 0)" class="text-left hover:underline">${m.name}</button></td>
+      <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${REGIONS[m.region].tints[2]}"></span>${m.region}</td>
+      <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
+      <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
+    </tr>`).join('');
+
+  const names = new Set(list.map(m => m.name));
+  const unplaced = artists.filter(a => !names.has(a.municipality));
+  const note = document.getElementById('mapUnplaced');
+  note.classList.toggle('hidden', unplaced.length === 0);
+  note.textContent = `Niet op de kaart, omdat de gemeente onbekend is: ${unplaced.map(a => `${a.artist} (${a.city})`).join(', ')}.`;
+}
+
+function renderChartPicker() {
+  document.getElementById('chartPicker').innerHTML = artists.map(a => `
+    <label class="flex gap-2"><input type="checkbox" value="${a.number}" onchange="toggleChosen(this)" /> <span>${a.artist} – ${a.title}</span></label>`).join('');
+}
+
+function toggleChosen(box) {
+  if (box.checked && chosen.size >= MAX_LINES) {
+    box.checked = false;
+    return;
+  }
+  if (box.checked) chosen.add(Number(box.value));
+  else chosen.delete(Number(box.value));
+  renderStreamsChart();
+}
+
+// Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
+const ARTIST = Number(document.documentElement.dataset.artist) || null;
+const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', sources: 'bronnen' };
+const artistPage = a => `deelnemer/${a.slug}/`;
+
+function openFromHash() {
+  const hash = location.hash === '#heatmap' ? '#kaart' : location.hash; // oude naam, voor links die al gedeeld zijn
+  const name = Object.keys(HASHES).find(key => `#${HASHES[key]}` === hash);
+  if (name) showTab(name);
+}
+
+// Tabbladen zijn geen losse pagina's; tel een klik erop apart mee in de statistieken.
+function countTab(name) {
+  window.goatcounter?.count?.({ path: `tabblad-${HASHES[name]}`, title: `Tabblad ${HASHES[name]}`, event: true });
+}
+
+function showTab(name) {
+  if (ARTIST) {
+    location.href = name === 'standings' ? './' : `./#${HASHES[name]}`;
+    return;
+  }
+  history.replaceState(history.state, '', name === 'standings' ? location.pathname : `#${HASHES[name]}`);
+  document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('panel-' + name).classList.remove('hidden');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('bg-red-700', 'text-white');
+    b.classList.add('text-slate-700', 'hover:bg-slate-100');
+  });
+  const active = document.getElementById('tab-' + name);
+  active.classList.add('bg-red-700', 'text-white');
+  active.classList.remove('text-slate-700', 'hover:bg-slate-100');
+  activeTab = name;
+  drawTab(name);
+}
+
+// Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
+const youtubeUrl = a => /^https:\/\//.test(a.youtubeVideoId) ? a.youtubeVideoId : `https://www.youtube.com/watch?v=${a.youtubeVideoId}`;
+
+// Overal het vierkante Spotify-hoesje (veld thumbnail), anders het beeld van de YouTube-video.
+// Laadt er niets, dan een muzieknoot.
+const youtubeId = a => /(?:^|[/=])([\w-]{11})(?:[?&]|$)/.exec(a.youtubeVideoId || '')?.[1];
+const imageUrl = a => a.thumbnail || (youtubeId(a) ? `https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg` : null);
+// Kleine plaatjes in de ranglijst: Spotify heeft ook een versie van 64 pixels, vijftien keer zo licht.
+const smallImageUrl = a => imageUrl(a)?.replace('ab67616d00001e02', 'ab67616d00004851');
+const thumbnail = a => `
+  <div class="relative shrink-0 w-36 max-[379px]:w-28 h-36 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
+    <span aria-hidden="true">♪</span>
+    ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+    ${a.replacedArtist ? '<span class="absolute left-1.5 top-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+  </div>`;
+
+const SOURCES = {
+  youtube: { name: 'YouTube', color: 'text-danger', icon: '<circle cx="12" cy="12" r="10.5" fill="currentColor" /><rect x="5.2" y="7.3" width="13.6" height="9.4" rx="2.8" class="fill-surface" /><path d="M10.4 9.6v4.8l4.1-2.4z" fill="currentColor" />' },
+  spotify: { name: 'Spotify', color: 'text-green-800', icon: '<circle cx="12" cy="12" r="10.5" fill="currentColor" /><g class="stroke-surface" fill="none" stroke-linecap="round"><path stroke-width="2" d="M6.3 9.1c3.9-1.2 8.2-.8 11.6 1.1" /><path stroke-width="1.7" d="M6.9 12.4c3.3-.9 6.8-.5 9.7 1.1" /><path stroke-width="1.4" d="M7.5 15.5c2.7-.7 5.4-.4 7.7.9" /></g>' }
+};
+function listenLink(a, source, size) {
+  const { name, color, icon } = SOURCES[source];
+  const svg = `<svg viewBox="0 0 24 24" class="block ${size}" aria-hidden="true">${icon}</svg>`;
+  return available(a, source)
+    ? `<a href="${source === 'youtube' ? youtubeUrl(a) : a.spotifyUrl}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" title="Open in ${name}" class="block p-2 -m-2 ${color} transition-opacity hover:opacity-70">${svg}</a>`
+    : `<span role="img" aria-label="Niet op ${name}" title="Niet op ${name}" class="block text-slate-500 opacity-30">${svg}</span>`;
+}
+
+function renderOverview() {
+  const hf = document.querySelector('input[name="filterHF"]:checked').value;
+  const filtered = artists.filter(a => hf === 'all' || String(a.semiFinal) === hf);
+  // Zelfde positie als in de tussenstand van alle 60 op totaal.
+  const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
+  document.getElementById('overviewList').innerHTML = filtered.map(a => `
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+      <div class="flex items-stretch justify-between gap-3">
+        <div class="min-w-0 h-36 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap gap-1">
+              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+              <span class="text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+            </div>
+            <h3 class="font-bold leading-tight text-slate-900 mt-1 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
+            <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${a.city} • ${a.region}</p>
+          </div>
+          <div class="flex gap-x-4">
+            ${listenLink(a, 'youtube', 'w-6 h-6')}
+            ${listenLink(a, 'spotify', 'w-6 h-6')}
+          </div>
+        </div>
+        <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}${a.replacedArtist ? ' (Vervanger)' : ''}" class="shrink-0">${thumbnail(a)}</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderSources() {
+  document.getElementById('sourcesTable').innerHTML = artists.map(a => `
+    <tr class="border-b border-slate-100">
+      <td class="py-2 pr-3 font-medium">${a.number}</td>
+      <td class="py-2 pr-3">${a.artist}</td>
+      <td class="py-2 pr-3 text-slate-600">${a.title}</td>
+      <td class="py-2 pr-3 font-mono text-xs">${a.youtubeVideoId || '-'}</td>
+      <td class="py-2 pr-3 font-mono text-xs">${/\/track\/(\w{22})/.exec(a.spotifyUrl)?.[1] || '-'}</td>
+      <td class="py-2">${(a.myStreamCountUrl || '').startsWith('https://') ? `<a href="${a.myStreamCountUrl}" target="_blank" class="text-green-800 underline text-xs">Open tracker</a>` : '<span class="text-xs text-slate-400">Niet beschikbaar</span>'}</td>
+    </tr>
+  `).join('');
+}
+
+// De grafiekcode is groot en wordt pas geladen als iemand het verloop bekijkt.
+let chartCode = null;
+const loadChartCode = () => chartCode ??= new Promise((resolve, reject) => {
+  const script = document.createElement('script');
+  script.src = 'assets/chart.min.js';
+  script.onload = resolve;
+  script.onerror = () => { chartCode = null; reject(new Error('Grafiekcode niet geladen')); };
+  document.head.append(script);
+});
+
+// Echte stand van een nummer op een dag, of null als die er (nog) niet is.
+function pointFor(r, metric, date) {
+  const at = source => r[source].list.filter(x => x.date <= date).at(-1)?.value ?? null;
+  if (metric !== 'total') return r[metric].list.find(x => x.date === date)?.value ?? null;
+  const values = ['youtube', 'spotify'].filter(s => r[s].available).map(at);
+  return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
+}
+
+async function renderStreamsChart() {
+  const note = document.getElementById('streamsEmptyNote');
+  try {
+    await loadChartCode();
+  } catch (e) {
+    note.textContent = 'De grafiek kon niet worden geladen. Ververs de pagina.';
+    note.classList.remove('hidden');
+    return;
+  }
+  const metric = document.getElementById('metricSelect').value;
+  const preset = document.getElementById('presetSelect').value;
+  document.getElementById('chartPicker').classList.toggle('hidden', preset !== 'own');
+  let rows = artists.map(standing);
+  if (preset === 'own') {
+    rows = rows.filter(r => chosen.has(r.artist.number));
+  } else {
+    if (finalistsKnown()) rows = rows.filter(r => r.artist.finalist === true);
+    rows = rows.filter(r => currentValue(r, metric) !== null && !(metric === 'total' && r.provisional && !(r.youtube.last && r.spotify.last)))
+      .sort((x, y) => currentValue(y, metric) - currentValue(x, metric)).slice(0, 10);
+  }
+
+  const pointOn = (r, date) => pointFor(r, metric, date);
+  const enough = count => count >= Math.max(1, rows.length / 2);
+  const measured = [...new Set(snapshots.map(s => s.date))].sort()
+    .filter(d => rows.some(r => pointOn(r, d) !== null));
+  // De lijnen beginnen op de eerste dag waarop minstens de helft van de nummers een cijfer heeft.
+  const dates = measured.slice(measured.findIndex(d => enough(rows.filter(r => pointOn(r, d) !== null).length)));
+  const lines = dates.length > 1 && enough(rows.filter(r => dates.filter(d => pointOn(r, d) !== null).length > 1).length);
+
+  note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
+  note.classList.toggle('hidden', measured.length > 0);
+  document.getElementById('streamsLayout').classList.toggle('lg:grid-cols-3', lines);
+  document.getElementById('chartBox').classList.toggle('hidden', !lines);
+  document.getElementById('streamsTitle').textContent = lines || !measured.length ? 'Verloop per dag' : `Stand op ${longDay(measured.at(-1))}`;
+  document.getElementById('streamsHint').textContent = lines
+    ? 'Wijs een nummer aan of tik erop om de lijn uit te lichten.'
+    : 'Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek met het verloop.';
+
+  if (streamsChart) streamsChart.destroy();
+  streamsChart = null;
+  renderStreamsList(rows, metric, lines);
+  if (lines) streamsChart = drawLines('streamsChart', rows, dates, pointOn);
+}
+
+const longDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(d));
+const shortDay = d => new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
+const lineColor = idx => theme().lines[idx % theme().lines.length];
+const lineDash = idx => DASHES[Math.floor(idx / theme().lines.length)];
+
+// Ranglijst onder of naast de grafiek; met lijnen is dit ook de legenda.
+function renderStreamsList(rows, metric, lines) {
+  const list = rows.map((r, idx) => ({ r, idx, value: currentValue(r, metric) }))
+    .filter(x => x.value !== null).sort((x, y) => y.value - x.value);
+  const max = list[0]?.value || 1;
+  document.getElementById('streamsList').innerHTML = list.map(({ r, idx, value }, place) => {
+    const a = r.artist;
+    const image = `
+      <span class="relative shrink-0 ${lines ? 'w-8 h-8' : 'w-11 h-11'} rounded-md overflow-hidden bg-slate-200">
+        ${imageUrl(a) ? `<img src="${smallImageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+      </span>`;
+    if (lines) return `
+      <li><button type="button" data-line="${idx}" aria-pressed="false" class="w-full flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 aria-pressed:bg-slate-100">
+        <svg viewBox="0 0 20 4" class="shrink-0 w-5 h-1" aria-hidden="true"><line x1="1" y1="2" x2="19" y2="2" stroke="${lineColor(idx)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${lineDash(idx).map(n => n * 0.8).join(' ')}" /></svg>
+        ${image}
+        <span class="flex-1 min-w-0"><span class="block font-semibold truncate">${a.artist}</span><span class="block text-xs text-slate-500 truncate">${a.title}</span></span>
+        <span class="font-semibold tabular-nums">${formatCount(value)}</span>
+      </button></li>`;
+    return `
+      <li class="flex items-center gap-3 py-2">
+        <span class="w-5 shrink-0 text-right font-bold text-slate-500 tabular-nums">${place + 1}</span>
+        ${image}
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="min-w-0 truncate text-sm"><span class="font-semibold">${a.artist}</span> <span class="text-slate-500">${a.title}</span></span>
+            <span class="text-sm font-bold tabular-nums">${formatCount(value)}</span>
+          </div>
+          <div class="mt-1.5 h-2.5 rounded-full bg-slate-100"><div class="bar h-full rounded-full bg-gradient-to-r from-red-700 to-yellow-500" style="width:${Math.max(1, value / max * 100)}%"></div></div>
+        </div>
+      </li>`;
+  }).join('');
+
+  let fixed = null;
+  document.querySelectorAll('#streamsList [data-line]').forEach(button => {
+    const idx = Number(button.dataset.line);
+    button.onmouseenter = button.onfocus = () => highlightLine(idx);
+    button.onmouseleave = button.onblur = () => highlightLine(fixed);
+    button.onclick = () => {
+      fixed = fixed === idx ? null : idx;
+      document.querySelectorAll('#streamsList [data-line]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.line) === fixed)));
+      highlightLine(fixed);
+    };
+  });
+}
+
+// Eén lijn uitlichten: de rest wordt lichter, de gekozen lijn dikker met een zachte vulling eronder.
+function highlightLine(active) {
+  if (!streamsChart) return;
+  streamsChart.data.datasets.forEach((d, idx) => {
+    const on = active === null || idx === active;
+    d.borderColor = d.pointBackgroundColor = on ? lineColor(idx) : `${lineColor(idx)}2e`;
+    d.borderWidth = idx === active ? 4 : 2.5;
+    d.fill = idx === active ? 'start' : false;
+    d.order = idx === active ? -1 : 0;
+  });
+  streamsChart.update('none');
+}
+
+function drawLines(canvas, rows, dates, pointOn) {
+  const { surface, muted, grid, text } = theme();
+  const datasets = rows.map((r, idx) => {
+    const data = dates.map(d => pointOn(r, d));
+    const last = data.findLastIndex(v => v !== null);
+    return {
+      label: r.artist.artist,
+      data,
+      borderColor: lineColor(idx),
+      backgroundColor: `${lineColor(idx)}1f`,
+      borderDash: lineDash(idx),
+      borderWidth: 2.5,
+      borderCapStyle: 'round',
+      borderJoinStyle: 'round',
+      cubicInterpolationMode: 'monotone',
+      spanGaps: true,
+      fill: rows.length === 1 ? 'start' : false,
+      clip: false,
+      // Alleen een stip op de laatste meting, met een randje in de achtergrondkleur.
+      pointRadius: data.map((v, i) => i === last ? 5 : 0),
+      pointHoverRadius: 6,
+      pointBackgroundColor: lineColor(idx),
+      pointBorderColor: surface,
+      pointHoverBorderColor: surface,
+      pointBorderWidth: 2,
+      pointHoverBorderWidth: 2
+    };
+  });
+  const guide = {
+    id: 'guide',
+    beforeDatasetsDraw(chart) {
+      const point = chart.tooltip?.getActiveElements()[0]?.element;
+      if (!point) return;
+      const { ctx, chartArea } = chart;
+      ctx.save();
+      ctx.strokeStyle = muted;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.moveTo(point.x, chartArea.top);
+      ctx.lineTo(point.x, chartArea.bottom);
+      ctx.stroke();
+      ctx.restore();
+    }
+  };
+  return new Chart(document.getElementById(canvas), {
+    type: 'line',
+    data: { labels: dates.map(shortDay), datasets },
+    plugins: [guide],
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      locale: 'nl-NL',
+      animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 700, easing: 'easeOutCubic' },
+      layout: { padding: { top: 8, right: 10 } },
+      font: { family: getComputedStyle(document.body).fontFamily },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          itemSort: (x, y) => y.parsed.y - x.parsed.y,
+          backgroundColor: surface, borderColor: grid, borderWidth: 1, cornerRadius: 10, padding: 12, caretSize: 0, caretPadding: 12,
+          titleColor: text, bodyColor: text, titleFont: { size: 13 }, bodySpacing: 5, boxWidth: 9, boxHeight: 9, boxPadding: 6, usePointStyle: true,
+          callbacks: {
+            title: items => longDay(dates[items[0].dataIndex]),
+            label: item => `${item.dataset.label}: ${formatCount(item.parsed.y)}`,
+            labelColor: item => ({ borderColor: lineColor(item.datasetIndex), backgroundColor: lineColor(item.datasetIndex) }),
+            labelPointStyle: () => ({ pointStyle: 'circle', rotation: 0 })
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { color: muted, maxRotation: 0, autoSkipPadding: 16, padding: 6 } },
+        y: { grid: { color: grid }, border: { display: false }, ticks: { color: muted, maxTicksLimit: 6, padding: 8, callback: v => v >= 1000 ? `${(v / 1000).toLocaleString('nl-NL')}k` : formatCount(v) } }
+      },
+      interaction: { mode: 'index', intersect: false }
+    }
+  });
+}
+
+// Wie via een gedeelde link binnenkomt, heeft op deze website geen vorige pagina.
+const cameFromSite = document.referrer.startsWith(`${location.origin}/`) && history.length > 1;
+
+// Bij teruggaan dezelfde plek op de pagina en dezelfde gemeente tonen.
+addEventListener('pagehide', () => {
+  if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected }, '');
+});
+addEventListener('pageshow', e => {
+  if (!e.persisted) return;
+  showTheme(); // de modus kan op de andere pagina zijn gewijzigd
+});
+
+let artistChart = null;
+async function renderArtist() {
+  const rows = artists.map(standing);
+  const row = rows.find(r => r.artist.number === ARTIST);
+  const panel = document.getElementById('panel-artist');
+  if (!row) {
+    panel.innerHTML = '<p class="text-slate-600">De gegevens konden niet worden geladen. Ververs de pagina.</p>';
+    return;
+  }
+  const a = row.artist;
+  const total = r => currentValue(r, 'total');
+  const place = ranks(rows, total).get(a.number);
+  const semi = rows.filter(r => r.artist.semiFinal === a.semiFinal);
+  const semiPlace = ranks(semi, total).get(a.number);
+  const dates = [...new Set(snapshots.map(s => s.date))].sort().filter(d => pointFor(row, 'total', d) !== null);
+  const tile = (label, value, sub, strong) => `
+    <div class="rounded-xl p-4 shadow-sm border border-slate-200 ${strong ? 'bg-slate-100' : 'bg-surface/50'}">
+      <div class="text-xs font-semibold text-slate-600">${label}</div>
+      <div class="mt-1 text-2xl font-bold">${value}</div>
+      <div class="text-xs text-slate-600">${sub}</div>
+    </div>`;
+  const source = (label, data) => tile(label, data.last ? (data.last.value === 0 && label === 'Spotify' ? '&lt; 1.000' : formatCount(data.last.value)) : '–',
+    data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
+
+  panel.innerHTML = `
+    <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="inline-block text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
+    <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
+      <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
+        ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+      </div>
+      <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
+        <div>
+          <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • Halve finale ${a.semiFinal}</span>
+          ${a.replacedArtist ? '<span class="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+          <h2 class="mt-2 text-3xl font-bold tracking-tight">${a.artist}</h2>
+          <p class="mt-1 text-lg text-slate-700">${a.title}</p>
+          <p class="mt-1 text-sm text-slate-600">${a.city} • ${a.region}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
+          ${listenLink(a, 'youtube', 'w-7 h-7')}
+          ${listenLink(a, 'spotify', 'w-7 h-7')}
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="col-span-2 lg:col-span-1">${tile('Positie', place ?? '–', `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
+      ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
+      ${tile('Per dag', row.perDay === null ? '–' : formatCount(row.perDay), row.days === null ? '&nbsp;' : `gemiddeld over ${row.days} ${row.days === 1 ? 'dag' : 'dagen'}`)}
+      ${source('YouTube', row.youtube)}
+      ${source('Spotify', row.spotify)}
+    </div>
+    ${a.lyricist || a.composer ? `
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+      <h3 class="text-lg font-bold">Credits</h3>
+      <dl class="mt-2 grid sm:grid-cols-3 gap-x-6 gap-y-3 text-sm">
+        ${[['Tekst', a.lyricist], ['Muziek', a.composer], ['Uitvoering', a.artist]].filter(([, names]) => names).map(([label, names]) => `
+        <div><dt class="text-xs font-semibold text-slate-600">${label}</dt><dd class="mt-0.5">${names}</dd></div>`).join('')}
+      </dl>
+      <p class="mt-3 text-xs text-slate-600">Bron: Stichting LVK</p>
+    </div>` : ''}
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+      <h3 class="text-lg font-bold">Verloop van het totaal</h3>
+      ${dates.length > 1 ? '<div class="relative h-72 mt-3"><canvas id="artistChart" role="img" aria-label="Lijngrafiek van het totaal aantal streams per dag"></canvas></div>'
+        : '<p class="mt-1 text-sm text-slate-600">Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek.</p>'}
+    </div>`;
+  if (artistChart) artistChart.destroy();
+  artistChart = null;
+  if (dates.length > 1) {
+    try { await loadChartCode(); } catch (e) { return; }
+    if (artistChart) artistChart.destroy();
+    artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
+  }
+}
+
+// Op een telefoon het deelmenu van het toestel, anders een klein eigen venster.
+async function share() {
+  const a = artists.find(x => x.number === ARTIST);
+  const url = location.origin + location.pathname + (a ? '' : location.hash);
+  const place = a && ranks(artists.map(standing), r => currentValue(r, 'total')).get(a.number);
+  const text = a
+    ? `${a.artist} staat met "${a.title}" op positie ${place ?? '–'} in de streamstand van het LVK 2027.`
+    : 'Volg de dagelijkse streamstand van het LVK 2027.';
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: document.title, text, url }); } catch (e) {}
+    return;
+  }
+  document.getElementById('shareWhatsapp').href = `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+  document.getElementById('shareFacebook').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+  const copy = document.getElementById('shareCopy');
+  copy.textContent = 'Link kopiëren';
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      copy.textContent = 'Gekopieerd!';
+    } catch (e) {
+      copy.textContent = url;
+    }
+  };
+  document.getElementById('shareDialog').showModal();
+}
+
+// Tijden volgens stichtinglvk.nl: uitzendingen op L1 en aanvang finale. Nederlandse wintertijd (+01:00).
+// De namen en data staan ook in index.html, zodat ze er meteen staan.
+const EVENTS = [
+  { name: 'Halve finale 1', date: '8 jan', start: '2027-01-08T18:00:00+01:00' },
+  { name: 'Halve finale 2', date: '15 jan', start: '2027-01-15T18:00:00+01:00' },
+  { name: 'Halve finale 3', date: '22 jan', start: '2027-01-22T18:00:00+01:00' },
+  { name: 'Finale', date: '29 jan', start: '2027-01-29T20:00:00+01:00' }
+];
+
+function countdown(event) {
+  const left = Math.ceil((Date.parse(event.start) - Date.now()) / 1000);
+  if (left <= 0) return today() === event.start.slice(0, 10) ? 'Begonnen!' : 'Geweest';
+  const two = n => String(n).padStart(2, '0');
+  return `${Math.floor(left / 86400)}d ${two(Math.floor(left / 3600) % 24)}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`;
+}
+
+function startCountdowns() {
+  const box = document.getElementById('countdowns');
+  const timers = box.querySelectorAll('[role=timer]');
+  const tick = () => EVENTS.forEach((e, i) => { timers[i].textContent = countdown(e); });
+  tick();
+  setInterval(tick, 1000);
+}
+
+function showTheme() {
+  applyTheme();
+  const button = document.getElementById('themeToggle');
+  button.setAttribute('aria-label', isDark() ? 'Lichte modus aanzetten' : 'Donkere modus aanzetten');
+  button.title = button.getAttribute('aria-label');
+  // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
+  if (mapData && activeTab === 'map') renderMap();
+  if (streamsChart) renderStreamsChart();
+  if (ARTIST && artists.length) renderArtist();
+}
+
+function toggleTheme() {
+  const next = isDark() ? 'light' : 'dark';
+  try { localStorage.setItem('lvk2027_theme', next); } catch (e) {}
+  document.documentElement.classList.toggle('dark', next === 'dark');
+  showTheme();
+}
+
+systemDark.addEventListener('change', showTheme);
+showTheme();
+startCountdowns();
+if (ARTIST) {
+  document.getElementById('panel-standings').classList.add('hidden');
+  document.getElementById('panel-artist').classList.remove('hidden');
+  const tab = document.getElementById('tab-standings');
+  tab.classList.remove('bg-red-700', 'text-white');
+  tab.classList.add('text-slate-700', 'hover:bg-slate-100');
+} else {
+  addEventListener('hashchange', openFromHash);
+  openFromHash();
+}
+loadData();

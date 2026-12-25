@@ -3,7 +3,7 @@ const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 const scale = (name, steps) => Object.fromEntries(steps.map((s) => [s, v(`${name}-${s}`)]));
 module.exports = {
   darkMode: "class",
-  content: ["./index.html"],
+  content: ["./index.html", "./assets/app.js"],
   theme: {
     extend: {
       colors: {

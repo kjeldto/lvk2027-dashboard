@@ -63,3 +63,7 @@
     width: 0;
   }
 }
+
+/* Tot de cijfers er zijn: niets half opgebouwd tonen en niets laten verspringen. */
+.loading main > section { visibility: hidden; }
+.loading main::before { content: "Cijfers laden…"; position: absolute; font-size: .875rem; color: rgb(var(--slate-600)); }
