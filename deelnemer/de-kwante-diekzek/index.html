@@ -35,7 +35,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=a92ef5e2" />
+  <link rel="stylesheet" href="assets/style.css?v=11bd819f" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -844,9 +844,17 @@
         ${a.replacedArtist ? '<span class="absolute left-1.5 top-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
       </div>`;
 
-    const listenLink = (a, source, name, url, text, color) => available(a, source)
-      ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="block text-sm leading-none font-semibold ${color} underline py-2 -my-2">${text}</a>`
-      : `<span class="text-sm leading-none text-slate-500">Geen ${name}</span>`;
+    const SOURCES = {
+      youtube: { name: 'YouTube', color: 'text-danger', icon: '<path fill="currentColor" fill-rule="evenodd" d="M6 4.5h12A4.5 4.5 0 0 1 22.5 9v6a4.5 4.5 0 0 1-4.5 4.5H6A4.5 4.5 0 0 1 1.5 15V9A4.5 4.5 0 0 1 6 4.5zM9.8 8.3v7.4l6.2-3.7z" />' },
+      spotify: { name: 'Spotify', color: 'text-green-800', icon: '<circle cx="12" cy="12" r="10.5" fill="currentColor" /><g class="stroke-surface" fill="none" stroke-linecap="round"><path stroke-width="2" d="M6.3 9.1c3.9-1.2 8.2-.8 11.6 1.1" /><path stroke-width="1.7" d="M6.9 12.4c3.3-.9 6.8-.5 9.7 1.1" /><path stroke-width="1.4" d="M7.5 15.5c2.7-.7 5.4-.4 7.7.9" /></g>' }
+    };
+    function listenLink(a, source, size) {
+      const { name, color, icon } = SOURCES[source];
+      const svg = `<svg viewBox="0 0 24 24" class="block ${size}" aria-hidden="true">${icon}</svg>`;
+      return available(a, source)
+        ? `<a href="${source === 'youtube' ? youtubeUrl(a) : a.spotifyUrl}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" title="Open in ${name}" class="block p-2 -m-2 ${color} transition-opacity hover:opacity-70">${svg}</a>`
+        : `<span role="img" aria-label="Niet op ${name}" title="Niet op ${name}" class="block text-slate-500 opacity-30">${svg}</span>`;
+    }
 
     function renderOverview() {
       const q = document.getElementById('searchInput').value.toLowerCase();
@@ -863,15 +871,17 @@
           <div class="flex items-stretch justify-between gap-3">
             <div class="min-w-0 h-36 flex flex-col justify-between">
               <div>
-                <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
-                <span class="inline-block align-top text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
-                <h3 class="font-bold leading-tight text-slate-900 mt-1.5 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
+                <div class="flex flex-wrap gap-1">
+                  <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+                  <span class="text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+                </div>
+                <h3 class="font-bold leading-tight text-slate-900 mt-1 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
                 <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
-                <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
+                <p class="text-xs text-slate-500 mt-0.5">${a.city} • ${a.region}</p>
               </div>
               <div class="flex gap-x-4">
-                ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
-                ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+                ${listenLink(a, 'youtube', 'w-6 h-6')}
+                ${listenLink(a, 'spotify', 'w-6 h-6')}
               </div>
             </div>
             <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}" class="shrink-0">${thumbnail(a)}</a>
@@ -1148,8 +1158,8 @@
             </div>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
               <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
-              ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
-              ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+              ${listenLink(a, 'youtube', 'w-7 h-7')}
+              ${listenLink(a, 'spotify', 'w-7 h-7')}
             </div>
           </div>
         </div>
