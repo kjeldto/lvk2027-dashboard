@@ -35,7 +35,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=627f6297" />
+  <link rel="stylesheet" href="assets/style.css?v=b2c45091" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -126,14 +126,11 @@
 
     <!-- OVERVIEW -->
     <section id="panel-overview" class="hidden space-y-4">
-      <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
-        <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="bg-surface flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <select id="filterHF" onchange="renderOverview()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-          <option value="all">Alle halve finales</option>
-          <option value="1">Halve finale 1</option>
-          <option value="2">Halve finale 2</option>
-          <option value="3">Halve finale 3</option>
-        </select>
+      <div role="radiogroup" aria-label="Kies een halve finale" class="grid grid-cols-2 sm:flex gap-2">
+        <label class="cursor-pointer"><input type="radio" name="filterHF" value="all" onchange="renderOverview()" class="peer sr-only" checked /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Alle</span></label>
+        <label class="cursor-pointer"><input type="radio" name="filterHF" value="1" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 1</span></label>
+        <label class="cursor-pointer"><input type="radio" name="filterHF" value="2" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 2</span></label>
+        <label class="cursor-pointer"><input type="radio" name="filterHF" value="3" onchange="renderOverview()" class="peer sr-only" /><span class="block text-center px-4 py-2 rounded-lg border border-slate-300 bg-surface text-sm font-semibold text-slate-700 hover:bg-slate-100 peer-checked:bg-red-700 peer-checked:border-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Halve finale 3</span></label>
       </div>
       <div id="overviewList" class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4"></div>
     </section>
@@ -177,10 +174,6 @@
               <div role="radiogroup" aria-label="Tekst op de kaart" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="places" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Plaatsnamen</span></label>
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="numbers" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Cijfers</span></label>
-              </div>
-              <div role="radiogroup" aria-label="Stijl van de kaart" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
-                <label class="cursor-pointer"><input type="radio" name="mapStyle" value="modern" onchange="saveMapStyle(); renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Modern</span></label>
-                <label class="cursor-pointer"><input type="radio" name="mapStyle" value="tolkien" onchange="saveMapStyle(); renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Tolkien</span></label>
               </div>
             </div>
             <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
@@ -529,9 +522,9 @@
       if (keyboard) popup.querySelector('button').focus({ preventScroll: true });
     }
 
-    function textWidth(text, weight, size) { // breedte in de letter van de gekozen kaartstijl
+    function textWidth(text, weight, size) {
       const ruler = document.createElement('canvas').getContext('2d');
-      ruler.font = mapFont(size, weight);
+      ruler.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
       return ruler.measureText(text).width;
     }
 
@@ -552,7 +545,7 @@
     // Welk deel van de kaart past bij de gekozen regio?
     function regionView(heights) {
       const { order, width, height } = mapGeometry();
-      const full = isOld() ? [-24, -40, width + 48, height + 84] : [-8, -30, width + 16, height + 60];
+      const full = [-8, -30, width + 16, height + 60];
       if (!mapRegion) return full;
       const blocks = order.filter(b => b.region === mapRegion);
       const xs = blocks.flatMap(b => b.points.map(p => p[0]));
@@ -623,111 +616,6 @@
       const above = y - (place ? 30 * scale * mapUnit : 14) - h - 4;
       popup.style.left = `${(left / box.width * 100).toFixed(2)}%`;
       popup.style.top = `${above > -40 ? above : y + 14}px`;
-    }
-
-    // ---- Tolkien-stijl: dezelfde kaart, getekend met inkt op perkament. Bergen in plaats van hoge blokken. ----
-    const INK = '#3a2412', RED_INK = '#96281b', PAPER = '#f3e6c3';
-    const isOld = () => mapChoice('mapStyle') === 'tolkien';
-    let oldFonts = false;
-
-    function saveMapStyle() {
-      try { localStorage.setItem('mapStyle', mapChoice('mapStyle')); } catch (e) { /* onthouden is niet noodzakelijk */ }
-    }
-    try {
-      if (localStorage.getItem('mapStyle') === 'tolkien') document.querySelector('input[name="mapStyle"][value="tolkien"]').checked = true;
-    } catch (e) { /* idem */ }
-
-    // De sierletters worden pas opgehaald als iemand deze stijl kiest.
-    function loadOldFonts() {
-      if (oldFonts) return;
-      Promise.all(['16px "IM Fell English"', '16px "Uncial Antiqua"'].map(f => document.fonts.load(f)))
-        .then(() => { if (!oldFonts) { oldFonts = true; if (isOld()) renderMap(); } }).catch(() => {});
-    }
-
-    const mapFont = (size, weight) => isOld() ? `400 ${size}px "IM Fell English", serif` : `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
-
-    function drawMountain(x, y, h, i) {
-      const w = h * 1.25, p = (a, b) => `${(x + a * w).toFixed(1)} ${(y - b * h).toFixed(1)}`, lean = i % 2 ? 0.04 : -0.03;
-      const ridge = `L${p(lean + 0.03, 0.78)}L${p(lean - 0.04, 0.55)}L${p(lean + 0.05, 0.3)}L${p(lean, 0.04)}`;
-      return `<path d="M${p(-0.5, 0)}L${p(-0.33, 0.34)}L${p(-0.26, 0.4)}L${p(-0.12, 0.8)}L${p(lean, 1)}L${p(0.13, 0.74)}L${p(0.2, 0.66)}L${p(0.34, 0.3)}L${p(0.5, 0)}" fill="${PAPER}" />
-        <path d="M${p(lean, 1)}${ridge}L${p(0.42, 0.02)}L${p(0.34, 0.3)}L${p(0.2, 0.66)}L${p(0.13, 0.74)}Z" fill="${INK}" fill-opacity="0.22" stroke="none" />
-        <path d="M${p(lean, 1)}${ridge}M${p(0.1, 0.72)}L${p(0.12, 0.4)}M${p(0.18, 0.6)}L${p(0.2, 0.22)}M${p(0.26, 0.44)}L${p(0.3, 0.1)}M${p(-0.14, 0.62)}L${p(-0.2, 0.36)}M${p(-0.24, 0.36)}L${p(-0.32, 0.12)}" fill="none" stroke-width="0.7" />`;
-    }
-
-    const drawTree = (x, y, i) => i % 3
-      ? `<path d="M${x} ${y}v-3.2M${x - 3.4} ${y - 3}a2.5 2.5 0 0 1 .9 -4a2.7 2.7 0 0 1 5 0a2.5 2.5 0 0 1 .9 4q-3.4 1.4 -6.8 0Z" fill="${PAPER}" />`
-      : `<path d="M${x} ${y}v-2.4M${x - 2.8} ${y - 2.2}L${x} ${y - 10}L${x + 2.8} ${y - 2.2}Z" fill="${PAPER}" />`;
-
-    // Bergen (hoe groter, hoe meer streams) en bomen, op plekken zonder namen en torens.
-    function drawLandscape(byName, share, taken) {
-      const { order } = mapGeometry(), things = [];
-      const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-      const inside = (list, x, y) => {
-        let hit = false;
-        for (let i = 0, j = list.length - 1; i < list.length; j = i++) {
-          const [ax, ay] = list[i], [bx, by] = list[j];
-          if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) hit = !hit;
-        }
-        return hit;
-      };
-      const blocks = order.filter(b => !mapRegion || b.region === mapRegion).map(b => {
-        const xs = b.points.map(p => p[0]), ys = b.points.map(p => p[1]);
-        return { b, m: byName.get(b.name), x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
-      });
-      for (const { b, m, x0, x1, y0, y1 } of blocks) {
-        if (!m.count) continue;
-        const high = 13 + share(m) * 37, peaks = 1 + Math.round(share(m) * 2);
-        const wide = high * (1.25 + (peaks - 1) * 0.6);
-        let best = Infinity, spot = null;
-        for (let x = x0; x <= x1; x += 4) for (let y = y0; y <= y1 + 2; y += 4) {
-          if (!inside(b.points, x, y - 2)) continue;
-          const at = [x - wide / 2, y - high * 0.9, x + wide / 2, y];
-          const out = [[x - wide * 0.42, y - 1], [x + wide * 0.42, y - 1], [x, y - high * 0.6]].filter(([px, py]) => !inside(b.points, px, py)).length;
-          const cost = taken.reduce((sum, f) => sum + cover(at, f), 0) + out * high * 5 + Math.hypot(x - (x0 + x1) / 2, y - (y0 + y1) / 2) * 0.15;
-          if (cost < best) { best = cost; spot = [x, y, at]; }
-        }
-        if (!spot) continue;
-        const [x, y, at] = spot;
-        for (let i = 1; i < peaks; i++) {
-          const side = i % 2 ? -1 : 1, h = high * 0.62;
-          things.push({ y: y + 1.5, name: b.name, svg: drawMountain(x + side * high * 0.55, y + 1.5, h, i) });
-        }
-        things.push({ y, name: b.name, svg: drawMountain(x, y, high, 0) });
-        taken.push(at);
-      }
-      // Vaste 'willekeur', zodat het bos bij elke keer tekenen op dezelfde plek staat.
-      let seed = 7;
-      const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (const { b, m, x0, x1, y0, y1 } of blocks) {
-        const tries = Math.min(90, (x1 - x0) * (y1 - y0) / (m.count ? 130 : 70));
-        for (let i = 0; i < tries; i++) {
-          const x = Math.round(x0 + random() * (x1 - x0)), y = Math.round(y0 + random() * (y1 - y0)), at = [x - 4, y - 10, x + 4, y + 1];
-          if (![[x - 5, y + 2], [x + 5, y + 2], [x - 4, y - 9], [x + 4, y - 9]].every(p => inside(b.points, ...p)) || taken.some(f => cover(at, f) > 0)) continue;
-          taken.push([x - 2.5, y - 6, x + 2.5, y]);
-          things.push({ y, name: b.name, svg: drawTree(x, y, i) });
-        }
-      }
-      return `<g style="pointer-events:none" stroke="${INK}" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" fill="none">${things.sort((p, q) => p.y - q.y).map(p => p.svg).join('')}</g>`;
-    }
-
-    // Titel en windroos; de windroos wijst naar het echte noorden op deze gedraaide kaart.
-    function drawOrnaments() {
-      const { width, height } = mapGeometry(), north = Math.atan2(Math.sin(MAP_ANGLE), Math.cos(MAP_ANGLE) * MAP_TILT) * 180 / Math.PI;
-      const points = (n, long, short, turn) => Array.from({ length: n }, (_, i) => {
-        const a = turn + i * 2 * Math.PI / n, s = Math.PI / 4, at = (len, angle) => `${(Math.sin(angle) * len).toFixed(1)} ${(-Math.cos(angle) * len).toFixed(1)}`;
-        return `<path d="M0 0L${at(short, a - s)}L${at(long, a)}Z" fill="${PAPER}" /><path d="M0 0L${at(short, a + s)}L${at(long, a)}Z" fill="${INK}" />`;
-      }).join('');
-      return `<g style="pointer-events:none" text-anchor="middle">
-        <g transform="translate(${width - 58} 262)">
-          <text font-family="Uncial Antiqua, serif" font-size="25" fill="${RED_INK}">Limburg</text>
-          <path d="M-50 11C-32 5 -16 17 0 11C16 5 32 17 50 11" fill="none" stroke="${INK}" />
-          <text y="29" font-family="IM Fell English, serif" font-size="14" fill="${INK}">in het jaar 2027</text>
-        </g>
-        <g transform="translate(84 ${height - 24}) rotate(${north.toFixed(1)}) scale(0.78)" stroke="${INK}" stroke-width="0.8" stroke-linejoin="round">
-          <circle r="25" fill="none" /><circle r="22" fill="none" stroke-dasharray="1.5 2.5" />
-          ${points(4, 24, 6, Math.PI / 4)}${points(4, 40, 9, 0)}
-          <text y="-46" font-family="Uncial Antiqua, serif" font-size="18" fill="${RED_INK}" stroke="none">N</text>
-        </g></g>`;
     }
 
     // ---- Kaart in 3D: elke gemeente is een blok; hoe meer, hoe hoger. ----
@@ -835,12 +723,11 @@
       const { width } = mapGeometry(), pins = mapPins(), u = mapUnit;
       const [vx, vy, vw, vh] = mapView;
       const ruler = document.createElement('canvas').getContext('2d');
-      ruler.font = mapFont(size * 8, 700);
+      ruler.font = `700 ${size * 8}px ${getComputedStyle(document.body).fontFamily}`;
       const high = size * 1.05;
       const cover = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
       const box = (x, y, w, h) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
       const fixed = pins.map(p => { const x = p.base[0], y = p.base[1] - heights[p.municipality]; return [x - k, y - 18 * k, x + 12 * k, y]; });
-      if (isOld() && !mapRegion) fixed.push([width - 112, 236, width, 298]);
       if (!mapRegion) for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) {
         fixed.push(side === 'end' ? [width - 175, y - 16, width + 5, y + 24] : [-5, y - 16, 205, y + 24]);
       }
@@ -919,17 +806,15 @@
         document.getElementById('mapEmpty').textContent = 'De kaart kon niet worden geladen.';
         return;
       }
-      const showPins = mapChoice('mapText') === 'places', old = isOld();
-      if (old) loadOldFonts();
+      const showPins = mapChoice('mapText') === 'places';
       if (!showPins && mapPlace) mapPlace = mapSelected = null; // zonder vlaggetjes ook geen venstertje erbij
       const list = municipalityTotals();
       const max = Math.max(1, ...list.map(m => m.streams));
       const share = m => m.streams / max;
 
       document.getElementById('mapScale').style.background = `linear-gradient(to right, ${[0, .25, .5, .75, 1].map(s => css(heatColor('grey', s))).join(',')})`;
-      document.getElementById('mapScale').classList.toggle('hidden', old);
-      document.getElementById('mapMin').textContent = old ? 'Hoe groter de berg, hoe meer streams' : 'Kleursterkte: weinig';
-      document.getElementById('mapMax').textContent = old ? '' : `${formatCount(max)} streams`;
+      document.getElementById('mapMin').textContent = 'Kleursterkte: weinig';
+      document.getElementById('mapMax').textContent = `${formatCount(max)} streams`;
 
       const svg = document.getElementById('mapSvg');
       const shape = mapGeometry();
@@ -939,62 +824,48 @@
         const inside = list.filter(m => m.region === region.name);
         return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
       });
-      svg.classList.toggle('map-old', old);
-      // Tolkien: perkament met een zweem van de regiokleur.
-      const wash = m => { const tint = parseInt(REGIONS[m.region].tints[2].slice(1), 16); return [243, 230, 195].map((v, i) => Math.round(v * 0.86 + (tint >> (16 - i * 8) & 255) * 0.14)); };
-      const fill = m => (old ? wash(m) : m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
+      const fill = m => (m.count ? heatColor(m.region, share(m)) : emptyColor(m.region));
       const byName = new Map(list.map(m => [m.name, m]));
       const shade = (color, k) => css(color.map(v => Math.round(v * k)));
-      const goal = Object.fromEntries(list.map(m => [m.name, old ? 0 : m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
+      const goal = Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
       mapView = regionView(goal);
       // Ingezoomd is er ruimte voor iets grotere tekst.
       mapUnit = mapView[2] / (shape.width + 16) * (mapRegion ? (phone ? 1.4 : 1.15) : 1);
       const u = mapUnit, big = (phone ? 18 : 13.5) * u;
-      const nameSize = (phone ? 14.5 : 12) * (old ? 1.18 : 1) * u, flag = (phone ? 1.15 : 1) * u;
+      const nameSize = (phone ? 14.5 : 12) * u, flag = (phone ? 1.15 : 1) * u;
       const pins = mapPins(), outside = name => mapRegion && name !== mapRegion;
       placeLabels(goal);
       if (showPins) placeNames(goal, nameSize, flag);
-      const pinColor = old ? INK : isDark() ? '#ffffff' : '#111827', pinEdge = old ? PAPER : isDark() ? '#111827' : '#ffffff';
-      const ink = old ? INK : theme().text;
-      let landscape = '';
-      if (old) {
-        const taken = showPins ? pins.flatMap(p => [p.spot.at, ...Array(5).fill([p.base[0] - flag, p.base[1] - 18 * flag, p.base[0] + 12 * flag, p.base[1]])])
-          : shape.order.map(b => [b.label[0] - 20 * u, b.label[1] - 13 * u, b.label[0] + 20 * u, b.label[1] + 14 * u]);
-        if (!mapRegion) for (const { label: [side, y] } of Object.values(REGIONS).filter(region => region.label)) taken.push(side === 'end' ? [shape.width - 180, y - 16, shape.width + 5, y + 24] : [-5, y - 16, 205, y + 24]);
-        landscape = drawLandscape(byName, share, taken) + (mapRegion ? '' : drawOrnaments());
-      }
-      // Waterlijnen langs de kust, van buiten naar binnen.
-      const coast = [[17, 0.25], [15.6, 0], [11.5, 0.4], [10, 0], [6.5, 0.6], [5, 0]];
+      const pinColor = isDark() ? '#ffffff' : '#111827', pinEdge = isDark() ? '#111827' : '#ffffff';
       svg.innerHTML = `
         <defs><filter id="mapBlur" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="9" /></filter></defs>
-        ${old ? `<g fill="none" stroke-linejoin="round">${coast.map(([w, dark]) => shape.ground.map((d, i) => (outside(mapData.regions[i].name) ? '' : `<path d="${d}" stroke="${dark ? INK : '#e9d9b0'}" stroke-opacity="${dark || 1}" stroke-width="${w}" />`)).join('')).join('')}</g>` : `<g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map((d, i) => (outside(mapData.regions[i].name) ? '' : `<path d="${d}" />`)).join('')}</g>`}
+        <g filter="url(#mapBlur)" opacity="${isDark() ? 0.75 : 0.3}" transform="translate(10 20)" fill="#000">${shape.ground.map((d, i) => (outside(mapData.regions[i].name) ? '' : `<path d="${d}" />`)).join('')}</g>
         ${shape.order.map(b => {
           const m = byName.get(b.name), color = fill(m), chosen = m === picked;
           return `
-        <g data-block="${m.name}" class="map-block" style="${outside(m.region) ? `opacity:${old ? 0.3 : 0.13};pointer-events:none` : 'cursor:pointer'}">
+        <g data-block="${m.name}" class="map-block" style="${outside(m.region) ? 'opacity:.13;pointer-events:none' : 'cursor:pointer'}">
           <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
-          ${[0.8, 0.66, 0.52].map(k => `<path class="wall" data-name="${m.name}" fill="${shade(color, k)}" stroke="${old ? 'none' : shade(color, k)}" stroke-width="0.6" stroke-linejoin="round" />`).join('')}
-          <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" ${old && !chosen ? 'stroke-dasharray="5 3"' : ''} stroke="${old ? (chosen ? RED_INK : INK) : chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${(chosen ? (old ? 2.6 : 4) : old ? 0.8 : 1.2) * (mapRegion ? 0.6 : 1)}" stroke-linejoin="round" />
+          ${[0.8, 0.66, 0.52].map(k => `<path class="wall" data-name="${m.name}" fill="${shade(color, k)}" stroke="${shade(color, k)}" stroke-width="0.6" stroke-linejoin="round" />`).join('')}
+          <path class="top" data-name="${m.name}" d="${b.top}" fill="${css(color)}" stroke="${chosen ? theme().text : isDark() ? 'rgba(255,255,255,.45)' : '#ffffff'}" stroke-width="${(chosen ? 4 : 1.2) * (mapRegion ? 0.6 : 1)}" stroke-linejoin="round" />
         </g>`;
         }).join('')}
-        ${landscape}
         ${mapRegion ? '' : regions.map(region => {
           const [side, y] = REGIONS[region.name].label, end = side === 'end';
           const x = end ? shape.width + 2 : -2, size = phone ? 17 : 14, dy = phone ? 20 : 18;
-          const stats = `${shortCount(region.streams)} · ${region.count} deelnemers`, color = old ? RED_INK : REGIONS[region.name].tints[isDark() ? 1 : 3];
+          const stats = `${shortCount(region.streams)} · ${region.count} deelnemers`, color = REGIONS[region.name].tints[isDark() ? 1 : 3];
           const glass = x + (end ? -1 : 1) * (textWidth(stats, 400, size) + 14);
           return `<g data-region="${region.name}" class="map-region" tabindex="0" role="button" aria-label="Inzoomen op ${region.name}, ${stats}" style="cursor:pointer">
             <title>Inzoomen op ${region.name}</title>
             <rect x="${end ? x - 180 : x - 4}" y="${y - 20}" width="184" height="${dy + 28}" fill="transparent" />
-            <text x="${x}" y="${y}" text-anchor="${side}" fill="${ink}"><tspan font-size="${old ? 14.5 : 19}" ${old ? 'font-family="Uncial Antiqua, serif"' : 'font-weight="800"'} fill="${color}">${region.name}</tspan><tspan x="${x}" dy="${dy}" font-size="${size}">${stats}</tspan></text>
-            <circle cx="${glass.toFixed(1)}" cy="${y + dy - 5}" r="9" ${old ? `fill="${PAPER}"` : 'class="fill-surface"'} />
+            <text x="${x}" y="${y}" text-anchor="${side}" fill="${theme().text}"><tspan font-size="19" font-weight="800" fill="${color}">${region.name}</tspan><tspan x="${x}" dy="${dy}" font-size="${size}">${stats}</tspan></text>
+            <circle cx="${glass.toFixed(1)}" cy="${y + dy - 5}" r="9" class="fill-surface" />
             <path transform="translate(${glass.toFixed(1)} ${y + dy - 5})" d="M3.4 3.4L7 7M4.8 0A4.8 4.8 0 1 1 -4.8 0A4.8 4.8 0 1 1 4.8 0M-2.2 0H2.2M0 -2.2V2.2" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" />
           </g>`;
         }).join('')}
         ${shape.order.map(b => {
           const m = byName.get(b.name);
           if (showPins || outside(m.region)) return `<g data-label="${m.name}"></g>`;
-          return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${old ? INK : inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="${4 * u}" font-size="${12 * u}">0</text>`)
+          return `<g data-label="${m.name}" style="pointer-events:none" text-anchor="middle" fill="${inkOn(fill(m))}">${!m.count ? (phone ? '' : `<text data-empty y="${4 * u}" font-size="${12 * u}">0</text>`)
             : phone ? `<text y="${7 * u}" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text>`
             : `<text y="0" font-size="${big}" font-weight="800">${shortCount(m.streams)}</text><text y="${12 * u}" font-size="${11 * u}">${m.count} dln</text>`}</g>`;
         }).join('')}
@@ -1004,13 +875,11 @@
           <title>${p.name}: ${artists.filter(a => a.city === p.name).map(a => a.artist).join(', ')}</title>
           <circle cx="${5 * flag}" cy="${-10 * flag}" r="${(phone ? 20 : 14) * u}" fill="transparent" />
           <g transform="scale(${(flag * (p.name === mapPlace ? 1.35 : 1)).toFixed(3)})" stroke-linecap="round" stroke-linejoin="round">
-            ${old ? `<path d="M1 0V-9H0V-12H2.2V-10.5H3.9V-12H6.1V-10.5H7.8V-12H10V-9H9V0Z" fill="${PAPER}" stroke="${PAPER}" stroke-width="3" />
-            <path d="M1 0V-9H0V-12H2.2V-10.5H3.9V-12H6.1V-10.5H7.8V-12H10V-9H9V0Z" fill="${p.name === mapPlace ? RED_INK : PAPER}" stroke="${INK}" stroke-width="1" />
-            <path d="M3.7 0V-3.5A1.3 1.3 0 0 1 6.3 -3.5V0Z" fill="${INK}" /><path d="M5 -11V-18L9.5 -16.3L5 -14.6" fill="${RED_INK}" stroke="${INK}" stroke-width="0.8" />` : `<path d="M0 0V-17M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="none" stroke="${pinEdge}" stroke-width="2.4" />
+            <path d="M0 0V-17M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="none" stroke="${pinEdge}" stroke-width="2.4" />
             <path d="M0 -16.5C3 -18 6 -15 10 -16.5V-10.5C6 -9 3 -12 0 -10.5Z" fill="${p.name === mapPlace ? '#dc2626' : pinColor}" />
-            <path d="M0 0V-17" stroke="${pinColor}" stroke-width="1" />`}
+            <path d="M0 0V-17" stroke="${pinColor}" stroke-width="1" />
           </g>
-          <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="${old ? 400 : 700}" fill="${pinColor}" stroke="${pinEdge}" stroke-width="${3 * u}" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
+          <text x="${p.dx.toFixed(1)}" y="${(p.dy + nameSize * 0.36).toFixed(1)}" text-anchor="middle" font-size="${nameSize}" font-weight="700" fill="${pinColor}" stroke="${pinEdge}" stroke-width="${3 * u}" stroke-linejoin="round" paint-order="stroke">${p.name}</text>
         </g>`).join('')}`;
       showView(mapView);
       growMap(goal);
@@ -1144,13 +1013,8 @@
     }
 
     function renderOverview() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const hf = document.getElementById('filterHF').value;
-      const filtered = artists.filter(a => {
-        const matchQ = (a.artist + ' ' + a.title + ' ' + a.city).toLowerCase().includes(q);
-        const matchHF = hf === 'all' || String(a.semiFinal) === hf;
-        return matchQ && matchHF;
-      });
+      const hf = document.querySelector('input[name="filterHF"]:checked').value;
+      const filtered = artists.filter(a => hf === 'all' || String(a.semiFinal) === hf);
       // Zelfde positie als in de tussenstand van alle 60 op totaal.
       const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
       document.getElementById('overviewList').innerHTML = filtered.map(a => `
