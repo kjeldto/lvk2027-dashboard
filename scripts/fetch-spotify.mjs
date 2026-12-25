@@ -12,6 +12,7 @@ const MAX_FAILURES_IN_A_ROW = 3;
 const ARTISTS = "data/artists.json";
 const SNAPSHOTS = "data/snapshots.json";
 const STATUS = "data/spotify-status.json";
+const UPDATED = "data/updated.json";
 
 const apiKey = process.env.RAPIDAPI_KEY;
 if (!apiKey) {
@@ -171,6 +172,7 @@ for (const artist of queue) {
 snapshots.sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
 writeJson(SNAPSHOTS, snapshots);
 writeJson(STATUS, status);
+if (succeeded) writeJson(UPDATED, { ...(fs.existsSync(UPDATED) ? readJson(UPDATED) : {}), spotify: new Date().toISOString() });
 
 const neverFetched = artists.filter((a) => trackId(a) && !status.tracks[a.number]?.lastSuccess).length;
 console.log(`\nVandaag opgehaald: ${succeeded}, mislukt: ${failed}, nog zonder cijfer: ${neverFetched}.`);
