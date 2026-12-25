@@ -40,8 +40,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=a9b6f285" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=123107c6" />
+  <script src="assets/app.js?v=6618bdbc" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=c1913874" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -95,6 +95,7 @@
       <button onclick="showTab('overview'); countTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
       <button onclick="showTab('streams'); countTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Tracker</button>
       <button onclick="showTab('map'); countTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Kaart</button>
+      <button onclick="showTab('releases'); countTab('releases')" id="tab-releases" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Releasekalender</button>
       <!-- Niet zichtbaar voor bezoekers; wel te openen via /#bronnen -->
       <button onclick="showTab('sources'); countTab('sources')" id="tab-sources" class="hidden tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
     </div>
@@ -229,6 +230,22 @@
     </section>
 
     <!-- Eén deelnemer; alleen op deelnemer/<slug>/, gemaakt door scripts/build-pages.mjs -->
+    <!-- RELEASEKALENDER -->
+    <section id="panel-releases" data-covers="1947d87c" class="hidden space-y-4">
+      <div class="release-sky relative overflow-hidden rounded-xl shadow-sm text-white">
+        <div class="flex items-start justify-between gap-3 p-4 pb-0">
+          <div>
+            <h2 class="text-xl font-extrabold header-text">Releasekalender</h2>
+            <p class="mt-0.5 text-sm">Elk nummer steeg op zijn releasedag op. Hoe groter de ballon, hoe meer streams.<span class="lg:hidden"> Veeg opzij voor alle dagen.</span></p>
+          </div>
+          <button type="button" onclick="replayReleases()" class="shrink-0 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-2 text-sm font-semibold motion-reduce:hidden">Opnieuw</button>
+        </div>
+        <div id="releaseScroll" class="overflow-x-auto overflow-y-hidden"><div id="releaseSky" class="relative"></div></div>
+      </div>
+      <div id="releaseFacts" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      <div id="releaseMonths" class="grid sm:grid-cols-2 gap-4"></div>
+    </section>
+
     <section id="panel-artist" class="hidden space-y-4"></section>
 
     <!-- SOURCES -->
@@ -249,6 +266,8 @@
   <footer class="max-w-7xl mx-auto px-4 pb-8 text-xs text-slate-600">
     <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram.</p>
   </footer>
+
+  <dialog id="dayDialog" aria-labelledby="dayTitle" onclick="if (event.target === this) this.close()" class="w-full max-w-sm rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50"></dialog>
 
   <dialog id="shareDialog" aria-label="Delen" onclick="if (event.target === this) this.close()" class="w-72 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
     <div class="p-4 space-y-2 text-sm font-semibold">

@@ -63,11 +63,11 @@ function render(html, file, width = 1200, height = 630) {
 const cardsFile = `${SHARE}/cards.json`;
 const cards = fs.existsSync(cardsFile) ? readJson(cardsFile) : {};
 // Alleen kaarten maken die nieuw of veranderd zijn. Een mislukte kaart houdt de rest niet tegen.
-async function card(name, input, html) {
+async function card(name, input, html, width, height) {
   const version = hash(input);
   if (cards[name] === version && fs.existsSync(`${SHARE}/${name}.jpg`)) return;
   try {
-    render(await html(), `${SHARE}/${name}.jpg`);
+    render(await html(), `${SHARE}/${name}.jpg`, width, height);
     cards[name] = version;
   } catch (error) {
     console.log(`::warning::Voorbeeldkaart ${name} niet gemaakt: ${error.message.split("\n")[0]}`);
@@ -89,6 +89,10 @@ if (!process.argv.includes("--no-cards")) {
     .row b{font-size:38px}.row span{font-size:28px;opacity:.85}.row strong{font-weight:800;font-size:40px}</style>
     <div class="card"><div class="brand">${icon}LVK Monitor</div><div style="margin-top:20px;font-size:32px">Meest gestreamd voor het LVK 2027 · stand op ${day}</div>
     ${(await Promise.all(top.map(async (a, i) => `<div class="row"><i>${i + 1}</i>${await cover(a)}<div class="t"><b>${escape(a.artist)}</b><span>${escape(a.title)}</span></div><strong>${count(a.total)}</strong></div>`))).join("")}</div>`);
+  // Alle hoesjes in één afbeelding voor de releasekalender: 10 naast elkaar, op volgorde van artists.json.
+  await card("covers", JSON.stringify([120, artists.map(imageUrl)]), async () => `<style>body{width:1200px;height:${Math.ceil(artists.length / 10) * 120}px;display:grid;grid-template-columns:repeat(10,120px);grid-auto-rows:120px;background:#475569}
+    *{margin:0}div{overflow:hidden}img{width:100%;height:100%;object-fit:cover;display:block}img.wide{transform:scale(1.34)}</style>
+    ${(await Promise.all(artists.map(async (a) => `<div>${(await cover(a)).replace("<img ", a.thumbnail ? "<img " : '<img class="wide" ')}</div>`))).join("")}`, 1200, Math.ceil(artists.length / 10) * 120);
   for (const a of artists) {
     await card(a.slug, JSON.stringify([STYLE, a.artist, a.title, a.city, a.semiFinal, imageUrl(a)]), async () => `<style>${STYLE}
       .card{display:flex;gap:56px;align-items:center}.card>img,.card>.none{width:510px;height:510px;border-radius:28px;box-shadow:0 12px 40px #0006}
@@ -120,7 +124,7 @@ function meta({ title, description, url, name }) {
   <meta name="twitter:card" content="summary_large_image" />
 ${END}`;
 }
-const source = fs.readFileSync("index.html", "utf8");
+const source = fs.readFileSync("index.html", "utf8").replace(/data-covers="[^"]*"/, `data-covers="${cards.covers ?? "0"}"`);
 const from = source.indexOf(START);
 const to = source.indexOf(END);
 if (from < 0 || to < from) throw new Error("Markeringen voor deel-informatie ontbreken in index.html");
