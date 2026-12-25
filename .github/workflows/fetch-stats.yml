@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 10 * * *" # iedere dag 11:17 (winter) of 12:17 (zomer) in Nederland
   workflow_dispatch: # knop "Run workflow"
+    inputs:
+      spotify_opnieuw:
+        description: "Spotify opnieuw ophalen, ook als dat vandaag al is gebeurd (kost ongeveer 60 opvragingen)"
+        type: boolean
+        default: false
 
 env:
   LAST_DAY: "2027-01-30" # dag na de finale: laatste ophaling, daarna stopt alles vanzelf
@@ -45,6 +50,7 @@ jobs:
         run: node scripts/fetch-spotify.mjs
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          SPOTIFY_AGAIN: ${{ inputs.spotify_opnieuw }}
       - name: Cijfers opslaan en website bijwerken
         if: always() && steps.season.outputs.active == 'true'
         env:

@@ -46,9 +46,11 @@ const lastAttempt = (artist) => {
   return track?.trackId === trackId(artist) ? track.lastAttempt : ""; // nieuwe link = opnieuw ophalen
 };
 
+// Alleen bij een handmatige start: ook nummers die vandaag al zijn opgehaald. De daglimiet blijft gelden.
+const again = process.env.SPOTIFY_AGAIN === "true";
 const withoutLink = artists.filter((a) => !trackId(a));
 const queue = artists
-  .filter((a) => trackId(a) && lastAttempt(a) !== today)
+  .filter((a) => trackId(a) && (again || lastAttempt(a) !== today))
   .sort(
     (a, b) =>
       (finalistsKnown ? Number(b.finalist === true) - Number(a.finalist === true) : 0) ||
