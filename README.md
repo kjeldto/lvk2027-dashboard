@@ -38,3 +38,7 @@ De laatste ophaling is op 30 januari 2027 (`LAST_DAY` in `.github/workflows/fetc
 
 ## Opmaak
 `assets/style.css` is een vooraf gemaakt opmaakbestand. De programmacode staat in `assets/app.js`. Voer na wijzigingen in `index.html` of `assets/app.js` het script `assets/build-css.sh` uit.
+
+## Installeren als app
+
+De website kan als app op het beginscherm worden gezet. `manifest.webmanifest` bevat naam, kleuren en iconen; `sw.js` bewaart de laatst geladen pagina's en cijfers voor gebruik zonder internet. Met internet krijgt de bezoeker altijd de nieuwste versie.

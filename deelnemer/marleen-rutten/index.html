@@ -20,8 +20,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <!-- deel:einde -->
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
-  <link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png" />
-  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="icon" href="assets/icon-192.png?v=2" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png?v=2" />
+  <meta name="apple-mobile-web-app-title" content="LVK Monitor" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#b91c1c" />
   <script>
@@ -40,8 +41,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=6fb36c04" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=7c709409" />
+  <script src="assets/app.js?v=02eee331" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=7eae5f89" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -52,15 +53,20 @@
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
-        <p class="text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
+        <p class="text-xs min-[385px]:text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
       </div>
       <div class="ml-auto lg:ml-0 lg:order-last flex">
-        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+        <button id="installButton" type="button" onclick="installApp()" aria-label="Als app installeren" title="Als app installeren" class="hidden w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 6.5v8M8.8 11.5L12 14.7l3.2-3.2M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5zM11 18.3h2" />
+          </svg>
+        </button>
+        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11.5H5v9h14v-9h-1" />
           </svg>
         </button>
-        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="#737373" />
             <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
@@ -88,6 +94,8 @@
       </div>
     </div>
   </header>
+
+  <p id="offline" role="status" class="hidden bg-amber-100 text-amber-900 text-center text-sm font-medium px-4 py-1.5">Geen internet. Je ziet de laatst bewaarde stand.</p>
 
   <nav class="bg-surface border-b border-slate-200 sticky top-0 z-10">
     <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
@@ -261,6 +269,18 @@
   <footer class="max-w-7xl mx-auto px-4 pb-8 text-xs text-slate-600">
     <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram.</p>
   </footer>
+
+  <dialog id="installDialog" aria-labelledby="installTitle" onclick="if (event.target === this) this.close()" class="w-80 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
+    <div class="p-4">
+      <h2 id="installTitle" class="text-lg font-bold">Zet LVK Monitor op je beginscherm</h2>
+      <ol class="mt-3 space-y-2 text-sm list-decimal pl-5">
+        <li>Open deze website in Safari.</li>
+        <li>Tik op <b>Deel</b> <svg viewBox="0 0 24 24" class="inline w-5 h-5 -mt-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11.5H5v9h14v-9h-1" /></svg>. Zie je die knop niet, tik dan eerst op de drie puntjes.</li>
+        <li>Kies <b>Zet op beginscherm</b> en tik op <b>Voeg toe</b>.</li>
+      </ol>
+      <button type="button" onclick="this.closest('dialog').close()" class="mt-4 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-100">Sluiten</button>
+    </div>
+  </dialog>
 
   <dialog id="dayDialog" aria-labelledby="dayTitle" onclick="if (event.target === this) this.close()" class="w-full max-w-sm rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50"></dialog>
 

@@ -77,11 +77,6 @@ async function card(name, input, html, width, height) {
 if (!process.argv.includes("--no-cards")) {
   if (!chrome) throw new Error("Geen Chrome gevonden voor de voorbeeldkaarten");
   fs.mkdirSync(SHARE, { recursive: true });
-  for (const size of [180, 192, 512]) {
-    if (!fs.existsSync(`assets/icon-${size}.png`)) {
-      render(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${icon.replace(' rx="14"', "")}`, `assets/icon-${size}.png`, size, size);
-    }
-  }
   const top = artists.filter((a) => a.total !== null).sort((a, b) => b.total - a.total).slice(0, 3);
   await card("home", JSON.stringify([STYLE, day, top.map((a) => [a.artist, a.title, a.total])]), async () => `<style>${STYLE}
     .row{display:flex;align-items:center;gap:26px;margin-top:22px}.row img,.row .none{width:104px;height:104px;border-radius:14px}
