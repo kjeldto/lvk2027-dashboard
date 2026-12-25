@@ -140,4 +140,11 @@ for (const a of artists) {
   fs.writeFileSync(`deelnemer/${a.slug}/index.html`, html);
 }
 fs.writeFileSync("index.html", home);
+// Lijst van alle pagina's voor zoekmachines.
+const urls = [SITE, ...artists.map((a) => `${SITE}deelnemer/${a.slug}/`)];
+fs.writeFileSync("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((url) => `  <url><loc>${url}</loc><lastmod>${lastDate}</lastmod></url>`).join("\n")}
+</urlset>
+`);
 console.log(`${artists.length} deelnemerspagina's bijgewerkt.`);
