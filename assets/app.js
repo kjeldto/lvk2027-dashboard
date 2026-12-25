@@ -274,16 +274,17 @@ function renderStandings() {
       <tr class="border-b border-slate-100 align-top">
         <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${moveArrow(moved(a.number), since)}</div></td>
         <td class="py-2.5 pr-2 lg:pr-3">
-          <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span> ${finalBadge(a)}</div>
+          <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span>${finalBadge(a) && `<div class="sm:hidden my-0.5">${finalBadge(a)}</div>`}</div>
           <div class="text-slate-600">${a.title}</div>
-          <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
+          <div class="lg:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
           <div class="sm:hidden text-xs mt-1 space-y-0.5">
             <div>${sourceCell('youtube', r.youtube, true)}</div>
             <div>${sourceCell('spotify', r.spotify, true)}</div>
           </div>
         </td>
-        <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.city}</td>
-        <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.region}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden sm:table-cell">${finalBadge(a)}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden lg:table-cell">${a.city}</td>
+        <td class="py-2.5 pr-2 lg:pr-3 hidden lg:table-cell">${a.region}</td>
         <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
         <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
         <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">
@@ -296,7 +297,7 @@ function renderStandings() {
           ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
         </td>
       </tr>`;
-  }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+  }).join('') || '<tr><td colspan="9" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
 }
 
 // Elke regio heeft een eigen kleur, van bijna leeg tot vol. shift schuift de regio iets
@@ -1201,7 +1202,7 @@ async function renderArtist() {
 // ---- Deelname aan het LVK 2026 (bron: scorelijsten van de Stichting LVK) ----
 const medalColors = rank => ({ 1: 'medal-gold', 2: 'medal-silver', 3: 'medal-bronze' })[rank] ?? 'bg-slate-100 text-slate-900';
 const finalBadge = a => a.lvk2026?.finalRank
-  ? `<span class="inline-block align-baseline whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded ${medalColors(a.lvk2026.finalRank)}" title="${a.lvk2026.finalRank}e plaats in de finale van het LVK 2026">Finale 2026: ${a.lvk2026.finalRank}e</span>` : '';
+  ? `<span class="inline-block align-baseline whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded ${medalColors(a.lvk2026.finalRank)}" title="${a.lvk2026.finalRank}e plaats in de finale van het LVK 2026">F2026: ${a.lvk2026.finalRank}e</span>` : '';
 
 function lastYear(a) {
   const y = a.lvk2026;
