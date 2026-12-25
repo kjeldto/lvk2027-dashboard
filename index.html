@@ -34,7 +34,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=1a560117" />
+  <link rel="stylesheet" href="assets/style.css?v=c1ab0504" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -187,13 +187,12 @@
             </div>
             <div class="relative">
               <svg id="mapSvg" role="group" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
-              <div id="mapPopup" role="dialog" aria-label="Inzendingen uit deze plaats" class="hidden absolute z-10 w-64 max-w-full bg-surface rounded-lg shadow-xl border border-slate-300 p-3 text-sm"></div>
+              <div id="mapPopup" role="dialog" aria-label="Inzendingen" class="hidden absolute z-10 w-72 scroll-mt-20 scroll-mb-4 max-w-full bg-surface rounded-lg shadow-xl border border-slate-300 p-3 text-sm"></div>
             </div>
             <p class="text-xs text-slate-600 mt-2">Tik op een regionaam om in te zoomen. k = duizend, dln = deelnemers. Grenzen: Kadaster via PDOK.</p>
           </div>
         </div>
         <div class="space-y-4">
-          <div id="mapDetail" aria-live="polite" class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
           <div class="bg-surface/50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-sm">
               <thead class="border-b border-slate-200 text-slate-600 text-left">
@@ -282,8 +281,8 @@
       }
     }
     addEventListener('resize', renderBackdrop);
-    addEventListener('resize', () => { if (mapPlace) renderPlace(mapHeights); });
-    addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mapPlace) closePlace(true); else if (mapRegion) zoomRegion(null, true); });
+    addEventListener('resize', () => { if (mapSelected) renderPlace(mapHeights); });
+    addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (mapSelected) closePlace(true); else if (mapRegion) zoomRegion(null, true); });
 
     async function loadData() {
       // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
@@ -509,13 +508,20 @@
       });
     }
 
-    function selectMunicipality(name) {
+    // Toont de nummers van een gemeente in het venstertje op de kaart; nog een keer tikken sluit het.
+    function selectMunicipality(name, keyboard) {
+      if (mapSelected === name && !mapPlace) return closePlace(keyboard);
       mapSelected = name;
       mapPlace = null;
       if (mapRegion && mapData.municipalities.find(m => m.name === name).region !== mapRegion) mapRegion = null;
       renderMap();
-      // Op een smal scherm staan de details onder de kaart; schuif ze in beeld.
-      document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      showPopup(keyboard);
+    }
+
+    function showPopup(keyboard) {
+      const popup = document.getElementById('mapPopup');
+      popup.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (keyboard) popup.querySelector('button').focus({ preventScroll: true });
     }
 
     function textWidth(text, weight, size) {
@@ -531,7 +537,7 @@
       const before = mapRegion;
       mapRegion = name;
       mapPlace = null;
-      if (name && mapData.municipalities.find(m => m.name === mapSelected)?.region !== name) mapSelected = null;
+      mapSelected = null;
       renderMap();
       if (!keyboard) return;
       if (name) document.querySelector('#mapZoom button').focus({ preventScroll: true });
@@ -568,42 +574,48 @@
       zoomFrame = requestAnimationFrame(step);
     }
 
-    function selectPlace(name) {
+    function selectPlace(name, keyboard) {
+      if (mapPlace === name) return closePlace(keyboard);
       const place = mapGeometry().pins.find(p => p.name === name);
-      mapPlace = mapPlace === name ? null : name;
+      mapPlace = name;
       mapSelected = place.opens || place.municipality;
       renderMap();
+      showPopup(keyboard);
     }
 
     function closePlace(keyboard) {
-      const name = mapPlace;
+      const from = mapPlace ? `#mapSvg g[data-place="${mapPlace}"]` : `#mapTable button[data-name="${mapSelected}"]`;
       mapPlace = null;
+      mapSelected = null;
       renderMap();
-      if (keyboard) document.querySelector(`#mapSvg g[data-place="${name}"]`)?.focus({ preventScroll: true });
+      if (keyboard) document.querySelector(from)?.focus({ preventScroll: true });
     }
 
-    // Het venstertje staat naast het vlaggetje, altijd binnen de kaart.
+    // Het venstertje staat bij het vlaggetje of het blok, altijd binnen de kaart.
     function renderPlace(heights) {
       const popup = document.getElementById('mapPopup');
+      popup.classList.toggle('hidden', !mapSelected);
+      if (!mapSelected) return;
       const place = mapPlace && mapGeometry().pins.find(p => p.name === mapPlace);
-      popup.classList.toggle('hidden', !place);
-      if (!place) return;
-      const acts = artists.filter(a => a.city === place.name).map(standing).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
-      const municipality = place.opens || place.municipality;
+      const block = mapGeometry().order.find(b => b.name === (place ? place.municipality : mapSelected));
+      const acts = artists.filter(a => (place ? a.city === place.name : a.municipality === mapSelected)).map(standing).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+      const streams = acts.reduce((sum, r) => sum + (r.total ?? 0), 0);
+      popup.setAttribute('aria-label', `Inzendingen uit ${place ? place.name : mapSelected}`);
       popup.innerHTML = `
         <div class="flex items-start justify-between gap-2">
-          <div><h3 class="text-base font-bold leading-tight">${place.name}</h3>
-          <p class="text-xs text-slate-600">Gemeente ${municipality}</p></div>
+          <div><h3 class="text-base font-bold leading-tight">${place ? place.name : mapSelected}</h3>
+          <p class="text-xs text-slate-600">${place ? `Gemeente ${mapSelected}` : `${block.region} · ${acts.length} ${acts.length === 1 ? 'inzending' : 'inzendingen'} · ${formatCount(streams)} streams`}</p></div>
           <button onclick="closePlace(event.detail === 0)" aria-label="Sluiten" class="shrink-0 -m-2 p-2 w-9 h-9 leading-none text-lg text-slate-600 hover:text-slate-900">×</button>
         </div>
-        <ul class="mt-1 divide-y divide-slate-200">${acts.map(r => `
-          <li class="py-1.5"><a href="${artistPage(r.artist)}" class="flex justify-between gap-3 group"><span class="min-w-0"><span class="block font-semibold leading-tight group-hover:underline">${r.artist.artist}</span><span class="block text-xs text-slate-600">${r.artist.title}</span></span><span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></a></li>`).join('')}</ul>`;
-      const box = document.getElementById('mapSvg').getBoundingClientRect();
+        ${acts.length ? '' : '<p class="mt-1 text-slate-600">Geen inzendingen.</p>'}
+        <ul class="mt-1 max-h-[60vh] overflow-y-auto divide-y divide-slate-200">${acts.map(r => `
+          <li class="py-1.5"><a href="${artistPage(r.artist)}" class="flex justify-between gap-3 group"><span class="min-w-0"><span class="block font-semibold leading-tight group-hover:underline">${r.artist.artist}</span><span class="block text-xs text-slate-600">${r.artist.title}${place ? '' : ` (${r.artist.city})`}</span></span><span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></a></li>`).join('')}</ul>`;
+      const box = document.getElementById('mapSvg').getBoundingClientRect(), base = place ? place.base : block.label;
       const scale = box.width / mapView[2];
-      const x = (place.base[0] - mapView[0]) * scale, y = (place.base[1] - heights[place.municipality] - mapView[1]) * scale;
+      const x = (base[0] - mapView[0]) * scale, y = (base[1] - heights[block.name] - mapView[1]) * scale;
       const w = popup.offsetWidth, h = popup.offsetHeight;
       const left = Math.max(0, Math.min(box.width - w, x - w / 2));
-      const above = y - 30 * scale * mapUnit - h - 4;
+      const above = y - (place ? 30 * scale * mapUnit : 14) - h - 4;
       popup.style.left = `${(left / box.width * 100).toFixed(2)}%`;
       popup.style.top = `${above > -40 ? above : y + 14}px`;
     }
@@ -793,9 +805,11 @@
 
     function renderMap() {
       if (!mapData) {
-        document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
+        document.getElementById('mapEmpty').textContent = 'De kaart kon niet worden geladen.';
         return;
       }
+      const showPins = mapChoice('mapText') === 'places';
+      if (!showPins && mapPlace) mapPlace = mapSelected = null; // zonder vlaggetjes ook geen venstertje erbij
       const list = municipalityTotals();
       const max = Math.max(1, ...list.map(m => m.streams));
       const share = m => m.streams / max;
@@ -816,7 +830,6 @@
       const byName = new Map(list.map(m => [m.name, m]));
       const shade = (color, k) => css(color.map(v => Math.round(v * k)));
       const goal = Object.fromEntries(list.map(m => [m.name, m.count ? MAP_LOW + 5 + share(m) * MAP_TALL : MAP_LOW]));
-      const showPins = mapChoice('mapText') === 'places';
       mapView = regionView(goal);
       // Ingezoomd is er ruimte voor iets grotere tekst.
       mapUnit = mapView[2] / (shape.width + 16) * (mapRegion ? (phone ? 1.4 : 1.15) : 1);
@@ -893,26 +906,16 @@
         if (region) zoomRegion(region);
         else if (place) selectPlace(place);
         else if (e.target.dataset.name) selectMunicipality(e.target.dataset.name);
-        else if (mapPlace) closePlace();
+        else if (mapSelected) closePlace();
       };
       svg.onkeydown = e => {
         const place = e.target.closest('g[data-place]')?.dataset.place, region = e.target.closest('g[data-region]')?.dataset.region;
         if ((!place && !region) || (e.key !== 'Enter' && e.key !== ' ')) return;
         e.preventDefault();
         if (region) return zoomRegion(region, true);
-        selectPlace(place);
-        document.querySelector('#mapPopup a')?.focus({ preventScroll: true });
+        selectPlace(place, true);
       };
-      if (!showPins) mapPlace = null;
       renderPlace(goal);
-
-      document.getElementById('mapDetail').innerHTML = !picked
-        ? '<p class="text-slate-600">Tik op een blok op de kaart of een gemeente in de tabel om de deelnemers te zien.</p>'
-        : `<h3 class="text-base font-bold">${picked.name}</h3>
-           <p class="text-slate-600">${picked.region} · ${formatCount(picked.streams)} streams · ${picked.count} ${picked.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
-           <ul class="mt-2 divide-y divide-slate-100">${picked.acts.map(r => `
-             <li class="py-1.5 flex justify-between gap-3"><span><a href="${artistPage(r.artist)}" class="font-semibold hover:underline">${r.artist.artist}</a> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
-             <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
 
       const sorted = [...list].sort((x, y) => x.name.localeCompare(y.name, 'nl'));
       const table = sorted.filter(m => m.count);
@@ -922,7 +925,7 @@
       document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
       document.getElementById('mapTable').innerHTML = table.map(m => `
         <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100 font-semibold' : ''}" style="background-image:linear-gradient(${bar(m)},${bar(m)});background-size:${(share(m) * 100).toFixed(1)}% 100%;background-repeat:no-repeat">
-          <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
+          <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name, event.detail === 0)" class="text-left hover:underline">${m.name}</button></td>
           <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${REGIONS[m.region].tints[2]}"></span>${m.region}</td>
           <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
           <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
