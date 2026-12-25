@@ -2,7 +2,7 @@
 
 Deze zip bevat de complete bestandenstructuur om direct op GitHub Pages te zetten:
 
-1. `index.html` – Het interactieve dashboard (Tussenstand, Deelnemers, Tracker, Heatmap, Bronnen).
+1. `index.html` – Het interactieve dashboard (Tussenstand, Deelnemers, Tracker, Kaart, Bronnen).
 2. `data/artists.json` – Alle 60 halvefinalisten inclusief vervanger #52 (*Timo & Dave – Vief menute*, Nieuwstadt).
 3. `data/snapshots.json` – Start leeg (`[]`) en wordt dagelijks aangevuld met YouTube- en Spotify-cijfers.
 4. `.github/workflows/fetch-stats.yml` – Automatische dagelijkse GitHub Action (10:17 UTC, 11:17 in de Nederlandse winter).
@@ -30,7 +30,7 @@ Alle nummers met een video worden iedere dag opgehaald. Vul bij `youtubeVideoId`
 ## Finalisten invullen
 Zet in `data/artists.json` bij de 20 finalisten `"finalist": false` om naar `"finalist": true`. Zodra er precies 20 zijn ingevuld, toont de tussenstand standaard alleen de finalisten. De stand van alle 60 blijft te kiezen.
 
-## Heatmap
+## Kaart
 De kaart gebruikt het veld `municipality` in `data/artists.json`. Vul daar de officiële gemeentenaam in, precies zoals in `data/gemeenten.json`. Nummers met `-` tellen niet mee op de kaart en worden er apart vermeld. De grenzen komen van het Kadaster via PDOK.
 
 ## Na de finale
