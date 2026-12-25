@@ -472,12 +472,13 @@
     // Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
     const youtubeUrl = a => /^https:\/\//.test(a.youtubeVideoId) ? a.youtubeVideoId : `https://www.youtube.com/watch?v=${a.youtubeVideoId}`;
 
-    // Beeld van de YouTube-video; zonder video (of als het beeld niet laadt) een muzieknoot.
+    // Beeld van de YouTube-video, anders het Spotify-hoesje (veld thumbnail). Laadt er niets, dan een muzieknoot.
     const youtubeId = a => /(?:^|[/=])([\w-]{11})(?:[?&]|$)/.exec(a.youtubeVideoId || '')?.[1];
+    const imageUrl = a => youtubeId(a) ? `https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg` : a.thumbnail;
     const thumbnail = a => `
       <div class="relative shrink-0 w-28 aspect-video rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
         <span aria-hidden="true">♪</span>
-        ${youtubeId(a) ? `<img src="https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+        ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full ${youtubeId(a) ? 'object-cover' : 'object-contain'}" />` : ''}
       </div>`;
 
     const listenLink = (a, source, name, url, text, color) => available(a, source)
