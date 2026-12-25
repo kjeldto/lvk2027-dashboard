@@ -4,20 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>51e LVK 2027 Tracker</title>
-  <link rel="stylesheet" href="assets/style.css?v=f9d0cfa8" />
+  <script>
+    // Vóór het tekenen van de pagina, zodat er geen lichte flits te zien is.
+    // Zonder eigen keuze volgt de website de instelling van het apparaat.
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    function savedTheme() {
+      try { return localStorage.getItem('lvk2027_theme'); } catch (e) { return null; }
+    }
+    const isDark = () => document.documentElement.classList.contains('dark');
+    const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
+    applyTheme();
+  </script>
+  <link rel="stylesheet" href="assets/style.css?v=5463fa74" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 text-white shadow">
-    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+  <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow">
+    <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">51e LVK 2027 Tracker</h1>
         <p class="text-sm text-white/90">60 halvefinalisten</p>
       </div>
-      <div id="countdowns" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
+      <button id="themeToggle" type="button" onclick="toggleTheme()" class="ml-auto lg:ml-0 lg:order-last w-10 h-10 shrink-0 rounded-lg bg-black/40 text-xl leading-none"></button>
+      <div id="countdowns" class="w-full lg:w-auto lg:ml-auto grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
     </div>
   </header>
 
-  <nav class="bg-white border-b border-slate-200 sticky top-0 z-10">
+  <nav class="bg-surface border-b border-slate-200 sticky top-0 z-10">
     <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
       <button onclick="showTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
       <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
@@ -30,21 +42,21 @@
   <main class="max-w-7xl mx-auto px-4 py-6">
     <!-- STANDINGS -->
     <section id="panel-standings" class="space-y-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <div>
           <h2 id="standingsTitle" class="text-lg font-bold">Tussenstand</h2>
           <p id="standingsUpdated" class="text-sm text-slate-600"></p>
         </div>
         <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
         <div class="flex flex-wrap gap-2">
-          <input id="standingsSearch" type="text" aria-label="Zoeken" placeholder="Zoek op artiest, titel of plaats..." oninput="renderStandings()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-          <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <input id="standingsSearch" type="text" aria-label="Zoeken" placeholder="Zoek op artiest, titel of plaats..." oninput="renderStandings()" class="bg-surface flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="all">Alle 60</option>
             <option value="1">Halve finale 1</option>
             <option value="2">Halve finale 2</option>
             <option value="3">Halve finale 3</option>
           </select>
-          <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
             <option value="total">Stand op totaal</option>
             <option value="perDay">Gemiddeld per dag</option>
             <option value="youtube">Stand op YouTube</option>
@@ -54,7 +66,7 @@
           </select>
         </div>
       </div>
-      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-surface rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <table class="w-full text-sm">
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
@@ -76,15 +88,15 @@
 
     <!-- OVERVIEW -->
     <section id="panel-overview" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
-        <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
-        <select id="filterHF" onchange="renderOverview()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 items-center">
+        <input id="searchInput" type="text" placeholder="Zoek op artiest, titel of plaats..." oninput="renderOverview()" class="bg-surface flex-1 min-w-[200px] border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        <select id="filterHF" onchange="renderOverview()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="all">Alle halve finales</option>
           <option value="1">Halve finale 1</option>
           <option value="2">Halve finale 2</option>
           <option value="3">Halve finale 3</option>
         </select>
-        <select id="filterRegion" onchange="renderOverview()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <select id="filterRegion" onchange="renderOverview()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="all">Alle regio's</option>
           <option value="Noord-Limburg">Noord-Limburg</option>
           <option value="Midden-Limburg">Midden-Limburg</option>
@@ -96,19 +108,19 @@
 
     <!-- STREAMS -->
     <section id="panel-streams" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">Verloop per dag</h2>
             <p class="text-xs text-slate-500">Het totaal verschijnt pas als van een nummer alle beschikbare bronnen bekend zijn.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <select id="metricSelect" onchange="renderStreamsChart()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+            <select id="metricSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="youtube">YouTube-weergaven</option>
               <option value="spotify">Spotify-streams</option>
               <option value="total">Totaal</option>
             </select>
-            <select id="presetSelect" onchange="renderStreamsChart()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+            <select id="presetSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="top">Top 10</option>
               <option value="own">Zelf kiezen</option>
             </select>
@@ -122,28 +134,28 @@
 
     <!-- HEATMAP -->
     <section id="panel-map" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
           <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Dikke lijnen scheiden Noord-, Midden- en Zuid-Limburg. Tik op een gemeente voor de nummers.</p>
         </div>
-        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm">
+        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
           <option value="streams">Kleur op streams</option>
           <option value="count">Kleur op deelnemers</option>
         </select>
       </div>
       <div class="grid lg:grid-cols-2 gap-4 items-start">
-        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+        <div class="bg-surface p-3 rounded-xl shadow-sm border border-slate-200">
           <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
-            <span class="inline-block w-4 h-3 rounded-sm" style="background:#e7e7e7"></span><span class="mr-3">Geen deelnemers</span>
+            <span class="inline-block w-4 h-3 rounded-sm bg-slate-200"></span><span class="mr-3">Geen deelnemers</span>
             <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
           </div>
           <svg id="mapSvg" role="img" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
           <p class="text-xs text-slate-600 mt-2">In elke gemeente: streams en daaronder het aantal deelnemers (dln). k = duizend. Grenzen: Kadaster via PDOK.</p>
         </div>
         <div class="space-y-4">
-          <div id="mapDetail" aria-live="polite" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
-          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <div id="mapDetail" aria-live="polite" class="bg-surface p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
+          <div class="bg-surface rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-sm">
               <thead class="border-b border-slate-200 text-slate-600 text-left">
                 <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-2 hidden sm:table-cell">Regio</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
@@ -158,7 +170,7 @@
 
     <!-- SOURCES -->
     <section id="panel-sources" class="hidden space-y-4">
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+      <div class="bg-surface p-5 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
         <h3 class="font-bold mb-3">Overzicht bronnen &amp; MyStreamCount-links</h3>
         <table class="w-full text-sm text-left">
           <thead class="border-b text-slate-500">
@@ -177,9 +189,24 @@
     let streamsChart = null;
 
     // Acht goed te onderscheiden kleuren; daarna dezelfde kleuren met een streeplijn.
-    const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+    const THEMES = {
+      light: {
+        lines: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+        heat: [[132, 185, 243], [81, 156, 237], [35, 112, 205], [23, 87, 172], [14, 61, 126]],
+        heatText: ['#191919', '#ffffff'], // op weinig en op veel
+        text: '#191919', muted: '#666666', grid: '#e7e7e7', surface: '#ffffff', empty: '#e2e8f0'
+      },
+      // Op een donkere achtergrond valt licht het meest op: daar is lichter dus meer.
+      dark: {
+        lines: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+        heat: [[23, 87, 172], [37, 125, 224], [81, 156, 237], [132, 185, 243], [204, 227, 253]],
+        heatText: ['#ffffff', '#191919'],
+        text: '#f1f5f9', muted: '#b0bed0', grid: '#334155', surface: '#172033', empty: '#334155'
+      }
+    };
+    const theme = () => THEMES[isDark() ? 'dark' : 'light'];
     const DASHES = [[], [7, 4], [2, 3]];
-    const MAX_LINES = COLORS.length * DASHES.length;
+    const MAX_LINES = THEMES.light.lines.length * DASHES.length;
     const STALE_DAYS = 7;
     let chosen = new Set();
     const LAST_DAY = '2027-01-30'; // laatste ophaling, gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
@@ -332,7 +359,7 @@
         const old = before?.get(a.number);
         const moved = rank && old ? old - rank : 0;
         const arrow = moved > 0 ? `<span class="text-green-800" title="Gestegen">▲${moved}</span>` :
-          moved < 0 ? `<span class="text-red-700" title="Gedaald">▼${-moved}</span>` : '';
+          moved < 0 ? `<span class="text-danger" title="Gedaald">▼${-moved}</span>` : '';
         return `
           <tr class="border-b border-slate-100 align-top">
             <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
@@ -362,9 +389,9 @@
       }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
     }
 
-    // Eén tint, van licht (weinig) naar donker (veel).
-    const HEAT = [[132, 185, 243], [81, 156, 237], [35, 112, 205], [23, 87, 172], [14, 61, 126]];
+    // Eén tint; hoe verder van de achtergrondkleur, hoe meer.
     function heatColor(share) {
+      const HEAT = theme().heat;
       const pos = Math.min(share, 1) * (HEAT.length - 1);
       const i = Math.min(Math.floor(pos), HEAT.length - 2);
       return `rgb(${HEAT[i].map((v, k) => Math.round(v + (HEAT[i + 1][k] - v) * (pos - i))).join(',')})`;
@@ -411,18 +438,18 @@
         return { ...region, count: inside.reduce((s, m) => s + m.count, 0), streams: inside.reduce((s, m) => s + m.streams, 0) };
       });
       svg.innerHTML = list.map(m => `
-        <path d="${m.path}" fill="${m.count ? heatColor(share(m)) : '#e7e7e7'}" stroke="#ffffff"
+        <path d="${m.path}" fill="${m.count ? heatColor(share(m)) : theme().empty}" stroke="${theme().surface}"
           stroke-width="1.5" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
           <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
         </path>`).join('') + regions.map(region => `
-        <path d="${region.path}" fill="none" stroke="#191919" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
-        <text x="${region.label[0]}" y="${region.label[1]}" text-anchor="middle" fill="#191919">
+        <path d="${region.path}" fill="none" stroke="${theme().text}" stroke-width="2.5" stroke-linejoin="round" style="pointer-events:none" />
+        <text x="${region.label[0]}" y="${region.label[1]}" text-anchor="middle" fill="${theme().text}">
           <tspan x="${region.label[0]}" font-size="17" font-weight="700">${region.name}</tspan>
           <tspan x="${region.label[0]}" dy="17" font-size="13">${shortCount(region.streams)} streams</tspan>
           <tspan x="${region.label[0]}" dy="15" font-size="13">${region.count} deelnemers</tspan>
         </text>`).join('') + (picked ? `
         <path d="${picked.path}" fill="none" stroke="#fbb315" stroke-width="4" stroke-linejoin="round" style="pointer-events:none" />` : '') + list.map(m => `
-        <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${m.count && share(m) > 0.45 ? '#ffffff' : '#191919'}" style="pointer-events:none">
+        <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${m.count ? theme().heatText[share(m) > 0.45 ? 1 : 0] : theme().text}" style="pointer-events:none">
           ${m.count ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
             : `<tspan x="${m.label[0]}" dy="5">0</tspan>`}
         </text>`).join('');
@@ -507,7 +534,7 @@
         return matchQ && matchHF && matchR;
       });
       document.getElementById('overviewList').innerHTML = filtered.map(a => `
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+        <div class="bg-surface rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
           <div class="flex-1 flex items-stretch justify-between gap-3">
             <div class="min-w-0 flex flex-col justify-between gap-3">
               <div>
@@ -518,7 +545,7 @@
                 <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
               </div>
               <div class="flex flex-wrap gap-x-4 gap-y-3">
-                ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-red-700')}
+                ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-danger')}
                 ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
               </div>
             </div>
@@ -595,6 +622,7 @@
       note.textContent = 'Voor deze keuze zijn nog geen cijfers.';
       note.classList.toggle('hidden', dates.length > 0);
 
+      const COLORS = theme().lines;
       const datasets = rows.map((r, idx) => ({
         label: r.artist.artist,
         data: dates.map(d => pointOn(r, d)),
@@ -615,12 +643,12 @@
           maintainAspectRatio: false,
           locale: 'nl-NL',
           plugins: {
-            legend: { position: 'bottom', labels: { color: '#666666', usePointStyle: true, pointStyle: 'line' } },
+            legend: { position: 'bottom', labels: { color: theme().muted, usePointStyle: true, pointStyle: 'line' } },
             tooltip: { itemSort: (x, y) => y.parsed.y - x.parsed.y }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { color: '#666666' } },
-            y: { grid: { color: '#e7e7e7' }, ticks: { color: '#666666', precision: 0 } }
+            x: { grid: { display: false }, ticks: { color: theme().muted } },
+            y: { grid: { color: theme().grid }, ticks: { color: theme().muted, precision: 0 } }
           },
           interaction: { mode: 'index', intersect: false }
         }
@@ -655,6 +683,26 @@
       setInterval(tick, 1000);
     }
 
+    function showTheme() {
+      applyTheme();
+      const button = document.getElementById('themeToggle');
+      button.textContent = isDark() ? '☀️' : '🌙';
+      button.setAttribute('aria-label', isDark() ? 'Lichte modus aanzetten' : 'Donkere modus aanzetten');
+      button.title = button.getAttribute('aria-label');
+      // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
+      if (mapData) renderMap();
+      if (streamsChart) renderStreamsChart();
+    }
+
+    function toggleTheme() {
+      const next = isDark() ? 'light' : 'dark';
+      try { localStorage.setItem('lvk2027_theme', next); } catch (e) {}
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      showTheme();
+    }
+
+    systemDark.addEventListener('change', showTheme);
+    showTheme();
     startCountdowns();
     loadData();
   </script>

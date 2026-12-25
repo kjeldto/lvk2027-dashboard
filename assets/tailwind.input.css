@@ -1,3 +1,47 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --surface: 255 255 255;
+  --danger: 185 28 28;
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-900: 15 23 42;
+  --amber-50: 255 251 235;
+  --amber-100: 254 243 199;
+  --amber-200: 253 230 138;
+  --amber-700: 180 83 9;
+  --amber-800: 146 64 14;
+  --amber-900: 120 53 15;
+  --green-800: 22 101 52;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: 23 32 51;
+  --danger: 252 145 145;
+  --slate-50: 11 17 32;
+  --slate-100: 38 50 71;
+  --slate-200: 51 65 85;
+  --slate-300: 71 85 105;
+  --slate-400: 130 146 170;
+  --slate-500: 148 163 184;
+  --slate-600: 176 190 208;
+  --slate-700: 210 219 230;
+  --slate-900: 241 245 249;
+  --amber-50: 56 40 12;
+  --amber-100: 82 56 12;
+  --amber-200: 120 84 20;
+  --amber-700: 252 211 77;
+  --amber-800: 252 211 77;
+  --amber-900: 253 230 138;
+  --green-800: 110 222 150;
+}
