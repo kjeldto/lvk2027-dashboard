@@ -15,7 +15,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=5463fa74" />
+  <link rel="stylesheet" href="assets/style.css?v=e4cdd875" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-gradient-to-r from-red-700 via-yellow-500 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow">
@@ -24,7 +24,13 @@
         <h1 class="text-2xl font-bold tracking-tight">51e LVK 2027 Tracker</h1>
         <p class="text-sm text-white/90">60 halvefinalisten</p>
       </div>
-      <button id="themeToggle" type="button" onclick="toggleTheme()" class="ml-auto lg:ml-0 lg:order-last w-10 h-10 shrink-0 rounded-lg bg-black/40 text-xl leading-none"></button>
+      <button id="themeToggle" type="button" onclick="toggleTheme()" class="ml-auto lg:ml-0 lg:order-last w-12 h-12 p-0 shrink-0 rounded-lg bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" class="block w-6 h-6 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="#737373" />
+          <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
+          <circle cx="12" cy="12" r="9" fill="none" stroke="#ffffff" stroke-width="2" />
+        </svg>
+      </button>
       <div id="countdowns" class="w-full lg:w-auto lg:ml-auto grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
     </div>
   </header>
@@ -686,7 +692,6 @@
     function showTheme() {
       applyTheme();
       const button = document.getElementById('themeToggle');
-      button.textContent = isDark() ? '☀️' : '🌙';
       button.setAttribute('aria-label', isDark() ? 'Lichte modus aanzetten' : 'Donkere modus aanzetten');
       button.title = button.getAttribute('aria-label');
       // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
