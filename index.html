@@ -28,7 +28,6 @@
       <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
       <button onclick="showTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Verloop</button>
       <button onclick="showTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Heatmap</button>
-      <button onclick="showTab('regions')" id="tab-regions" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
       <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
     </div>
   </nav>
@@ -173,33 +172,12 @@
       </div>
     </section>
 
-    <!-- REGIONS -->
-    <section id="panel-regions" class="hidden space-y-4">
-      <div class="grid md:grid-cols-3 gap-4">
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
-          <div class="text-3xl font-bold text-red-700" id="stat-noord">0</div>
-          <div class="text-sm text-slate-600 mt-1">Noord-Limburg</div>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
-          <div class="text-3xl font-bold text-yellow-600" id="stat-midden">0</div>
-          <div class="text-sm text-slate-600 mt-1">Midden-Limburg</div>
-        </div>
-        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-center">
-          <div class="text-3xl font-bold text-green-700" id="stat-zuid">0</div>
-          <div class="text-sm text-slate-600 mt-1">Zuid-Limburg</div>
-        </div>
-      </div>
-      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 max-w-xl mx-auto">
-        <canvas id="regionChart"></canvas>
-      </div>
-    </section>
   </main>
 
   <script>
     let artists = [];
     let snapshots = [];
     let streamsChart = null;
-    let regionChart = null;
 
     // Acht goed te onderscheiden kleuren; daarna dezelfde kleuren met een streeplijn.
     const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
@@ -234,7 +212,6 @@
       renderChartPicker();
       renderOverview();
       renderSources();
-      renderRegions();
       renderStreamsChart();
     }
 
@@ -490,11 +467,18 @@
       active.classList.add('bg-red-700', 'text-white');
       active.classList.remove('text-slate-700', 'hover:bg-slate-100');
       if (name === 'streams') renderStreamsChart();
-      if (name === 'regions') renderRegions();
     }
 
     // Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
     const youtubeUrl = a => /^https:\/\//.test(a.youtubeVideoId) ? a.youtubeVideoId : `https://www.youtube.com/watch?v=${a.youtubeVideoId}`;
+
+    // Beeld van de YouTube-video; zonder video (of als het beeld niet laadt) een muzieknoot.
+    const youtubeId = a => /(?:^|[/=])([\w-]{11})(?:[?&]|$)/.exec(a.youtubeVideoId || '')?.[1];
+    const thumbnail = a => `
+      <div class="relative shrink-0 w-28 aspect-video rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
+        <span aria-hidden="true">♪</span>
+        ${youtubeId(a) ? `<img src="https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
+      </div>`;
 
     const listenLink = (a, source, name, url, text, color) => available(a, source)
       ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="text-sm font-semibold ${color} underline py-1">${text}</a>`
@@ -517,9 +501,14 @@
               <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
               ${a.replacedArtist ? '<span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
             </div>
-            <h3 class="font-bold text-slate-900">${a.artist}</h3>
-            <p class="text-sm text-slate-700">${a.title}</p>
-            <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
+            <div class="flex gap-3 mt-2">
+              ${thumbnail(a)}
+              <div class="min-w-0">
+                <h3 class="font-bold text-slate-900">${a.artist}</h3>
+                <p class="text-sm text-slate-700">${a.title}</p>
+                <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
+              </div>
+            </div>
             ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2 mt-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
           </div>
           <div class="flex flex-wrap gap-x-4">
@@ -605,22 +594,6 @@
             y: { grid: { color: '#e7e7e7' }, ticks: { color: '#666666', precision: 0 } }
           },
           interaction: { mode: 'index', intersect: false }
-        }
-      });
-    }
-
-    function renderRegions() {
-      const counts = { 'Noord-Limburg': 0, 'Midden-Limburg': 0, 'Zuid-Limburg': 0 };
-      artists.forEach(a => { if (counts[a.region] !== undefined) counts[a.region]++; });
-      document.getElementById('stat-noord').textContent = counts['Noord-Limburg'];
-      document.getElementById('stat-midden').textContent = counts['Midden-Limburg'];
-      document.getElementById('stat-zuid').textContent = counts['Zuid-Limburg'];
-      if (regionChart) regionChart.destroy();
-      regionChart = new Chart(document.getElementById('regionChart'), {
-        type: 'doughnut',
-        data: {
-          labels: Object.keys(counts),
-          datasets: [{ data: Object.values(counts), backgroundColor: ['#b91c1c', '#ca8a04', '#15803d'] }]
         }
       });
     }
