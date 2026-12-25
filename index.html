@@ -27,6 +27,7 @@
       <button onclick="showTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
       <button onclick="showTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
       <button onclick="showTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Verloop</button>
+      <button onclick="showTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Heatmap</button>
       <button onclick="showTab('sources')" id="tab-sources" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen &amp; CSV-import</button>
       <button onclick="showTab('regions')" id="tab-regions" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Regio &amp; Statistieken</button>
     </div>
@@ -121,6 +122,42 @@
       </div>
     </section>
 
+    <!-- HEATMAP -->
+    <section id="panel-map" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold">Heatmap per gemeente</h2>
+          <p class="text-sm text-slate-600">Totaal van YouTube en Spotify en het aantal deelnemers in de 31 gemeenten van Limburg. Tik op een gemeente voor de nummers.</p>
+        </div>
+        <select id="mapMetric" aria-label="Kleur op" onchange="renderMap()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm">
+          <option value="streams">Kleur op streams</option>
+          <option value="count">Kleur op deelnemers</option>
+        </select>
+      </div>
+      <div class="grid lg:grid-cols-2 gap-4 items-start">
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
+            <span class="inline-block w-4 h-3 rounded-sm" style="background:#e7e7e7"></span><span class="mr-3">Geen deelnemers</span>
+            <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
+          </div>
+          <svg id="mapSvg" role="img" aria-label="Kaart van Limburg met streams en deelnemers per gemeente; dezelfde cijfers staan in de tabel" class="w-full h-auto"></svg>
+          <p class="text-xs text-slate-600 mt-2">In elke gemeente: streams en daaronder het aantal deelnemers (dln). k = duizend. Grenzen: Kadaster via PDOK.</p>
+        </div>
+        <div class="space-y-4">
+          <div id="mapDetail" aria-live="polite" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 text-sm"></div>
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <table class="w-full text-sm">
+              <thead class="border-b border-slate-200 text-slate-600 text-left">
+                <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
+              </thead>
+              <tbody id="mapTable"></tbody>
+            </table>
+          </div>
+          <p id="mapUnplaced" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
+        </div>
+      </div>
+    </section>
+
     <!-- SOURCES -->
     <section id="panel-sources" class="hidden space-y-4">
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
@@ -178,6 +215,8 @@
     const MAX_LINES = COLORS.length * DASHES.length;
     const STALE_DAYS = 7;
     let chosen = new Set();
+    let mapData = null;
+    let mapSelected = null;
 
     async function loadData() {
       try {
@@ -187,6 +226,10 @@
       try {
         const resS = await fetch('./data/snapshots.json');
         if (resS.ok) snapshots = await resS.json();
+      } catch (e) {}
+      try {
+        const resM = await fetch('./data/gemeenten.json');
+        if (resM.ok) mapData = await resM.json();
       } catch (e) {}
       // Zelf ingevoerde Spotify-cijfers vullen alleen aan; cijfers van de server gaan voor.
       try {
@@ -203,6 +246,7 @@
         group.value = 'finalists';
       }
       renderStandings();
+      renderMap();
       renderChartPicker();
       renderOverview();
       renderSources();
@@ -343,6 +387,85 @@
       }).join('') || '<tr><td colspan="5" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
     }
 
+    // Eén tint, van licht (weinig) naar donker (veel).
+    const HEAT = [[132, 185, 243], [81, 156, 237], [35, 112, 205], [23, 87, 172], [14, 61, 126]];
+    function heatColor(share) {
+      const pos = Math.min(share, 1) * (HEAT.length - 1);
+      const i = Math.min(Math.floor(pos), HEAT.length - 2);
+      return `rgb(${HEAT[i].map((v, k) => Math.round(v + (HEAT[i + 1][k] - v) * (pos - i))).join(',')})`;
+    }
+
+    const shortCount = n => n >= 1000
+      ? `${(n / 1000).toLocaleString('nl-NL', { minimumFractionDigits: n < 10000 ? 1 : 0, maximumFractionDigits: n < 10000 ? 1 : 0 })}k`
+      : String(n);
+
+    function municipalityTotals() {
+      const rows = artists.map(standing);
+      return mapData.municipalities.map(m => {
+        const acts = rows.filter(r => r.artist.municipality === m.name).sort((x, y) => (y.total ?? 0) - (x.total ?? 0));
+        return { ...m, acts, count: acts.length, streams: acts.reduce((sum, r) => sum + (r.total ?? 0), 0) };
+      });
+    }
+
+    function selectMunicipality(name) {
+      mapSelected = name;
+      renderMap();
+      // Op een smal scherm staan de details onder de kaart; schuif ze in beeld.
+      document.getElementById('mapDetail').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    function renderMap() {
+      if (!mapData) {
+        document.getElementById('mapDetail').textContent = 'De kaart kon niet worden geladen.';
+        return;
+      }
+      const metric = document.getElementById('mapMetric').value;
+      const list = municipalityTotals();
+      const max = Math.max(1, ...list.map(m => m[metric]));
+      const share = m => m[metric] / max;
+
+      document.getElementById('mapScale').style.background = `linear-gradient(to right, ${[0, .25, .5, .75, 1].map(heatColor).join(',')})`;
+      document.getElementById('mapMin').textContent = 'weinig';
+      document.getElementById('mapMax').textContent = metric === 'count' ? `${max} deelnemers` : `${formatCount(max)} streams`;
+
+      const svg = document.getElementById('mapSvg');
+      svg.setAttribute('viewBox', `0 0 ${mapData.width} ${mapData.height}`);
+      const ordered = [...list].sort((x, y) => (x.name === mapSelected) - (y.name === mapSelected)); // gekozen gemeente bovenop
+      svg.innerHTML = ordered.map(m => `
+        <path d="${m.path}" fill="${m.count ? heatColor(share(m)) : '#e7e7e7'}" stroke="${m.name === mapSelected ? '#191919' : '#ffffff'}"
+          stroke-width="${m.name === mapSelected ? 3 : 1.5}" stroke-linejoin="round" style="cursor:pointer" data-name="${m.name}">
+          <title>${m.name}: ${formatCount(m.streams)} streams, ${m.count} ${m.count === 1 ? 'deelnemer' : 'deelnemers'}</title>
+        </path>`).join('') + list.map(m => `
+        <text x="${m.label[0]}" y="${m.label[1]}" text-anchor="middle" font-size="13" fill="${m.count && share(m) > 0.45 ? '#ffffff' : '#191919'}" style="pointer-events:none">
+          ${m.count ? `<tspan x="${m.label[0]}" dy="-1" font-weight="700">${shortCount(m.streams)}</tspan><tspan x="${m.label[0]}" dy="13" font-size="12">${m.count} dln</tspan>`
+            : `<tspan x="${m.label[0]}" dy="5">0</tspan>`}
+        </text>`).join('');
+      svg.onclick = e => { if (e.target.dataset.name) selectMunicipality(e.target.dataset.name); };
+
+      const chosenOne = list.find(m => m.name === mapSelected);
+      document.getElementById('mapDetail').innerHTML = !chosenOne
+        ? '<p class="text-slate-600">Tik op een gemeente op de kaart of in de tabel om de deelnemers te zien.</p>'
+        : `<h3 class="text-base font-bold">${chosenOne.name}</h3>
+           <p class="text-slate-600">${formatCount(chosenOne.streams)} streams · ${chosenOne.count} ${chosenOne.count === 1 ? 'deelnemer' : 'deelnemers'}</p>
+           <ul class="mt-2 divide-y divide-slate-100">${chosenOne.acts.map(r => `
+             <li class="py-1.5 flex justify-between gap-3"><span><span class="font-semibold">${r.artist.artist}</span> <span class="text-slate-600">– ${r.artist.title} (${r.artist.city})</span></span>
+             <span class="tabular-nums">${r.total === null ? '–' : formatCount(r.total)}</span></li>`).join('')}</ul>`;
+
+      const table = [...list].sort((x, y) => y[metric] - x[metric] || y.streams - x.streams || x.name.localeCompare(y.name));
+      document.getElementById('mapTable').innerHTML = table.map(m => `
+        <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100' : ''}">
+          <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name)" class="text-left hover:underline">${m.name}</button></td>
+          <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
+          <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
+        </tr>`).join('');
+
+      const names = new Set(list.map(m => m.name));
+      const unplaced = artists.filter(a => !names.has(a.municipality));
+      const note = document.getElementById('mapUnplaced');
+      note.classList.toggle('hidden', unplaced.length === 0);
+      note.textContent = `Niet op de kaart, omdat de gemeente onbekend is: ${unplaced.map(a => `${a.artist} (${a.city})`).join(', ')}.`;
+    }
+
     function renderChartPicker() {
       document.getElementById('chartPicker').innerHTML = artists.map(a => `
         <label class="flex gap-2"><input type="checkbox" value="${a.number}" onchange="toggleChosen(this)" /> <span>${a.artist} – ${a.title}</span></label>`).join('');
@@ -441,6 +564,7 @@
       localStorage.setItem('lvk2027_snapshots', JSON.stringify(snapshots));
       document.getElementById('csvStatus').textContent = `${count} regel(s) samengevoegd in deze browser. Klik op "Download snapshots.json" om het bestand voor GitHub op te slaan.`;
       renderStandings();
+      renderMap();
       renderSources();
       renderStreamsChart();
     }
