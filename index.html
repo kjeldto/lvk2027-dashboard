@@ -15,7 +15,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=4cc5d306" />
+  <link rel="stylesheet" href="assets/style.css?v=1fd2a176" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
@@ -78,13 +78,14 @@
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
               <th class="py-2 pl-3 pr-2 w-14">Positie</th>
-              <th class="py-2 pr-3">Artiest</th>
-              <th class="py-2 pr-3 hidden md:table-cell">Plaats van inzending</th>
-              <th class="py-2 pr-3 hidden md:table-cell">Regio</th>
-              <th class="py-2 pr-3 text-right hidden sm:table-cell">YouTube</th>
-              <th class="py-2 pr-3 text-right hidden sm:table-cell">Spotify</th>
-              <th class="py-2 pr-3 text-right">Totaal</th>
-              <th class="py-2 pr-3 text-right hidden sm:table-cell">Per dag</th>
+              <th class="py-2 pr-2 lg:pr-3">Artiest</th>
+              <th class="py-2 pr-2 lg:pr-3 hidden md:table-cell">Plaats van inzending</th>
+              <th class="py-2 pr-2 lg:pr-3 hidden md:table-cell">Regio</th>
+              <th class="py-2 pr-2 lg:pr-3 hidden md:table-cell">Halve finale</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">YouTube</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Spotify</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Per dag</th>
+              <th class="py-2 pr-2 lg:pr-3 text-right">Totaal</th>
             </tr>
           </thead>
           <tbody id="standingsBody"></tbody>
@@ -102,12 +103,6 @@
           <option value="2">Halve finale 2</option>
           <option value="3">Halve finale 3</option>
         </select>
-        <select id="filterRegion" onchange="renderOverview()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-          <option value="all">Alle regio's</option>
-          <option value="Noord-Limburg">Noord-Limburg</option>
-          <option value="Midden-Limburg">Midden-Limburg</option>
-          <option value="Zuid-Limburg">Zuid-Limburg</option>
-        </select>
       </div>
       <div id="overviewList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
@@ -122,9 +117,9 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <select id="metricSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+              <option value="total">Totaal</option>
               <option value="youtube">YouTube-weergaven</option>
               <option value="spotify">Spotify-streams</option>
-              <option value="total">Totaal</option>
             </select>
             <select id="presetSelect" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="top">Top 10</option>
@@ -372,30 +367,31 @@
         return `
           <tr class="border-b border-slate-100 align-top">
             <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${arrow}</div></td>
-            <td class="py-2.5 pr-3">
+            <td class="py-2.5 pr-2 lg:pr-3">
               <div class="font-semibold">${a.artist}</div>
               <div class="text-slate-600">${a.title}</div>
-              <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
+              <div class="md:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region} · HF ${a.semiFinal}</div>
               <div class="sm:hidden text-xs mt-1 space-y-0.5">
                 <div>${sourceCell('youtube', r.youtube, true)}</div>
                 <div>${sourceCell('spotify', r.spotify, true)}</div>
               </div>
             </td>
-            <td class="py-2.5 pr-3 hidden md:table-cell">${a.city}</td>
-            <td class="py-2.5 pr-3 hidden md:table-cell">${a.region}</td>
-            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
-            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
-            <td class="py-2.5 pr-3 text-right tabular-nums">
+            <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.city}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.region}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 hidden md:table-cell">${a.semiFinal}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('youtube', r.youtube)}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">${sourceCell('spotify', r.spotify)}</td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums hidden sm:table-cell">
+              <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
+              ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
+            </td>
+            <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums">
               <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
               ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
               ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
             </td>
-            <td class="py-2.5 pr-3 text-right tabular-nums hidden sm:table-cell">
-              <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
-              ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
-            </td>
           </tr>`;
-      }).join('') || '<tr><td colspan="8" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+      }).join('') || '<tr><td colspan="9" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
     }
 
     // Eén tint; hoe verder van de achtergrondkleur, hoe meer.
@@ -536,12 +532,10 @@
     function renderOverview() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       const hf = document.getElementById('filterHF').value;
-      const reg = document.getElementById('filterRegion').value;
       const filtered = artists.filter(a => {
         const matchQ = (a.artist + ' ' + a.title + ' ' + a.city).toLowerCase().includes(q);
         const matchHF = hf === 'all' || String(a.semiFinal) === hf;
-        const matchR = reg === 'all' || a.region === reg;
-        return matchQ && matchHF && matchR;
+        return matchQ && matchHF;
       });
       document.getElementById('overviewList').innerHTML = filtered.map(a => `
         <div class="bg-surface rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
