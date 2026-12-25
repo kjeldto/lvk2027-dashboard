@@ -32,3 +32,9 @@ Zet in `data/artists.json` bij de 20 finalisten `"finalist": false` om naar `"fi
 
 ## Heatmap
 De kaart gebruikt het veld `municipality` in `data/artists.json`. Vul daar de officiële gemeentenaam in, precies zoals in `data/gemeenten.json`. Nummers met `-` tellen niet mee op de kaart en worden er apart vermeld. De grenzen komen van het Kadaster via PDOK.
+
+## Na de finale
+De laatste ophaling is op 30 januari 2027 (`LAST_DAY` in `.github/workflows/fetch-stats.yml` en `index.html`). Daarna wordt er niets meer opgehaald, ook niet met de knop, en toont het dashboard de eindstand. Het abonnement op RapidAPI stopt hiermee niet: dat moet je zelf opzeggen.
+
+## Opmaak
+`assets/style.css` is een vooraf gemaakt opmaakbestand. Voer na wijzigingen aan de opmaak in `index.html` het script `assets/build-css.sh` uit.

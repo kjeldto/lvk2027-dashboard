@@ -5,6 +5,9 @@ on:
     - cron: "17 10 * * *" # iedere dag 11:17 (winter) of 12:17 (zomer) in Nederland
   workflow_dispatch: # knop "Run workflow"
 
+env:
+  LAST_DAY: "2027-01-30" # dag na de finale: laatste ophaling, daarna stopt alles vanzelf
+
 permissions:
   contents: write
   pages: write
@@ -17,21 +20,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Controleren of het seizoen nog loopt
+        id: season
+        run: |
+          if [[ "$(TZ=Europe/Amsterdam date +%F)" > "$LAST_DAY" ]]; then
+            echo "::notice::Het LVK is voorbij (laatste ophaling was op $LAST_DAY). Er worden geen cijfers meer opgehaald."
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.season.outputs.active == 'true'
       - uses: actions/setup-node@v4
+        if: steps.season.outputs.active == 'true'
         with:
           node-version: 22
       - name: YouTube-weergaven ophalen
+        if: steps.season.outputs.active == 'true'
         run: node scripts/fetch-youtube.mjs
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
       - name: Spotify-streams ophalen
-        if: always() # ook als YouTube mislukt
+        if: always() && steps.season.outputs.active == 'true' # ook als YouTube mislukt
         run: node scripts/fetch-spotify.mjs
         env:
           RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
       - name: Cijfers opslaan en website bijwerken
-        if: always()
+        if: always() && steps.season.outputs.active == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
