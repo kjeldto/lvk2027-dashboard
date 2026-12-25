@@ -1482,3 +1482,47 @@ if (ARTIST) {
   openFromHash();
 }
 loadData();
+
+// ---- Installeren als app ----
+const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const showInstall = show => document.getElementById('installButton').classList.toggle('hidden', !show);
+let installPrompt = null;
+
+// Android en computers melden zelf wanneer installeren kan; op een iPhone kan het alleen via het deelmenu.
+addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  showInstall(true);
+});
+addEventListener('appinstalled', () => {
+  showInstall(false);
+  window.goatcounter?.count?.({ path: 'app-geinstalleerd', title: 'App geïnstalleerd', event: true });
+});
+if (isApple && !isApp) showInstall(true);
+
+async function installApp() {
+  if (!installPrompt) return document.getElementById('installDialog').showModal();
+  const prompt = installPrompt;
+  installPrompt = null; // de browser staat maar één keer vragen toe
+  showInstall(false);
+  await prompt.prompt();
+}
+
+const showOffline = () => document.getElementById('offline').classList.toggle('hidden', navigator.onLine);
+addEventListener('online', showOffline);
+addEventListener('offline', showOffline);
+showOffline();
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      if (!isApp) return;
+      // In de app ook de kaart, grafiek en kalender alvast bewaren voor onderweg.
+      await navigator.serviceWorker.ready;
+      const covers = document.getElementById('panel-releases').dataset.covers;
+      for (const file of ['data/gemeenten.json', 'assets/chart.min.js', `assets/share/covers.jpg?v=${covers}`]) await fetch(file);
+    } catch (e) { /* zonder geheugen werkt de website gewoon */ }
+  });
+}
