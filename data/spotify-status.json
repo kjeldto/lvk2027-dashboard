@@ -1,0 +1,23 @@
+{
+  "quota": {
+    "limit": 50,
+    "remaining": 48,
+    "resetAt": "2027-01-25T09:55:01.014Z"
+  },
+  "day": "2026-12-25",
+  "usedToday": 2,
+  "tracks": {
+    "1": {
+      "trackId": "3w33FlGVscAtlIY7713mbJ",
+      "lastAttempt": "2026-12-25",
+      "lastSuccess": "2026-12-25",
+      "error": null
+    },
+    "22": {
+      "trackId": "16UL1wgYCqM6XFjI7ZP5aG",
+      "lastAttempt": "2026-12-25",
+      "lastSuccess": "2026-12-25",
+      "error": null
+    }
+  }
+}
