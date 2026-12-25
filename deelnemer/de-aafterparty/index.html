@@ -40,8 +40,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=4115672e" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=c1913874" />
+  <script src="assets/app.js?v=02dbe5cf" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=cb6c7cbd" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -95,7 +95,7 @@
       <button onclick="showTab('overview'); countTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
       <button onclick="showTab('streams'); countTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Tracker</button>
       <button onclick="showTab('map'); countTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Kaart</button>
-      <button onclick="showTab('releases'); countTab('releases')" id="tab-releases" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Releasekalender</button>
+      <button onclick="showTab('releases'); countTab('releases')" id="tab-releases" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Kalender</button>
       <!-- Niet zichtbaar voor bezoekers; wel te openen via /#bronnen -->
       <button onclick="showTab('sources'); countTab('sources')" id="tab-sources" class="hidden tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
     </div>
@@ -232,17 +232,11 @@
     <!-- Eén deelnemer; alleen op deelnemer/<slug>/, gemaakt door scripts/build-pages.mjs -->
     <!-- RELEASEKALENDER -->
     <section id="panel-releases" data-covers="1947d87c" class="hidden space-y-4">
+      <h2 class="sr-only">Kalender</h2>
       <div class="release-sky relative overflow-hidden rounded-xl shadow-sm text-white">
-        <div class="flex items-start justify-between gap-3 p-4 pb-0">
-          <div>
-            <h2 class="text-xl font-extrabold header-text">Releasekalender</h2>
-            <p class="mt-0.5 text-sm">Elk nummer steeg op zijn releasedag op. Hoe groter de ballon, hoe meer streams.<span class="lg:hidden"> Veeg opzij voor alle dagen.</span></p>
-          </div>
-          <button type="button" onclick="replayReleases()" class="shrink-0 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-2 text-sm font-semibold motion-reduce:hidden">Opnieuw</button>
-        </div>
+        <button type="button" onclick="replayReleases()" class="absolute right-3 top-3 z-10 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-2 text-sm font-semibold motion-reduce:hidden">Opnieuw</button>
         <div id="releaseScroll" class="overflow-x-auto overflow-y-hidden"><div id="releaseSky" class="relative"></div></div>
       </div>
-      <div id="releaseFacts" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
       <div id="releaseMonths" class="grid sm:grid-cols-2 gap-4"></div>
     </section>
 

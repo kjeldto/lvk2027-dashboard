@@ -801,11 +801,11 @@ function toggleChosen(box) {
 
 // Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
 const ARTIST = Number(document.documentElement.dataset.artist) || null;
-const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', releases: 'releasekalender', sources: 'bronnen' };
+const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', releases: 'kalender', sources: 'bronnen' };
 const artistPage = a => `deelnemer/${a.slug}/`;
 
 function openFromHash() {
-  const hash = location.hash === '#heatmap' ? '#kaart' : location.hash; // oude naam, voor links die al gedeeld zijn
+  const hash = { '#heatmap': '#kaart', '#releasekalender': '#kalender' }[location.hash] ?? location.hash; // oude namen, voor links die al gedeeld zijn
   const name = Object.keys(HASHES).find(key => `#${HASHES[key]}` === hash);
   if (name) showTab(name);
 }
@@ -1236,7 +1236,6 @@ function renderReleases() {
     releases = artists.map(standing).filter(r => releaseDate(r.artist))
       .map(r => ({ artist: r.artist, total: r.total, date: releaseDate(r.artist) }))
       .sort((x, y) => x.date.localeCompare(y.date) || x.artist.number - y.artist.number);
-    renderReleaseFacts();
     renderReleaseMonths();
   }
   renderReleaseSky();
@@ -1268,7 +1267,7 @@ function renderReleaseSky() {
     }
     placed.push({ ...r, x0, radius, x: best.x, y: best.y });
   }
-  const height = Math.max(...placed.map(p => p.y + p.radius)) + 50, ground = height - 34;
+  const height = Math.max(...placed.map(p => p.y + p.radius)) + 80, ground = height - 34;
   const order = [...placed].sort((x, y) => x.date.localeCompare(y.date) || y.y - x.y);
   const delay = p => ((Date.parse(p.date) - Date.parse(releases[0].date)) / (last - first) * 3 + noise(p.artist.number) * 0.25).toFixed(2);
 
@@ -1338,24 +1337,6 @@ function replayReleases() {
   box.scrollLeft = x;
 }
 
-function renderReleaseFacts() {
-  const days = Map.groupBy ? Map.groupBy(releases, r => r.date) : releases.reduce((m, r) => m.set(r.date, [...(m.get(r.date) ?? []), r]), new Map());
-  const busiest = Math.max(...[...days.values()].map(list => list.length));
-  const busyDays = [...days].filter(([, list]) => list.length === busiest).map(([d]) => shortDay(d));
-  const names = list => list.map(r => r.artist.artist).join(', ');
-  const eleven = releases.filter(r => r.date.endsWith('-11-11'));
-  const edge = d => releases.filter(r => r.date === d);
-  const tile = (label, value, sub) => `
-    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
-      <div class="text-xs font-semibold text-slate-600">${label}</div><div class="mt-1 text-2xl font-bold">${value}</div><div class="text-xs text-slate-600">${sub}</div>
-    </div>`;
-  document.getElementById('releaseFacts').innerHTML =
-    tile('Eerste release', shortDay(releases[0].date), names(edge(releases[0].date))) +
-    tile('Op de elfde van de elfde', eleven.length, names(eleven)) +
-    tile('Drukste dag', busyDays.join(' en '), `${busiest} nummers op één dag`) +
-    tile('Laatste release', shortDay(releases.at(-1).date), names(edge(releases.at(-1).date)));
-}
-
 // Van de maand van de eerste release tot en met de maand van de finale.
 function renderReleaseMonths() {
   const months = [];
@@ -1371,11 +1352,13 @@ function renderReleaseMonths() {
     const cells = [...Array(count)].map((_, i) => {
       const d = `${m}-${String(i + 1).padStart(2, '0')}`, list = releases.filter(r => r.date === d), event = EVENTS.find(e => e.start.startsWith(d));
       const place = i ? '' : `style="grid-column-start:${(start.getUTCDay() + 6) % 7 + 1}"`;
-      const ring = d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
-      if (event) return `<div ${place} title="${event.name}" class="aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs sm:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
-      if (!list.length) return `<div ${place} class="aspect-square rounded-lg p-1 text-xs text-slate-600 bg-slate-100/60 ${ring}">${i + 1}</div>`;
+      const now = d === today();
+      const ring = now ? 'is-today' : d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
+      const current = now ? 'aria-current="date"' : '';
+      if (event) return `<div ${place} ${current} title="${event.name}" class="${ring} aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs sm:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
+      if (!list.length) return `<div ${place} ${current} class="aspect-square rounded-lg p-1 text-xs ${now ? 'bg-slate-900 text-surface font-bold flex flex-col justify-between' : 'text-slate-600 bg-slate-100/60'} ${ring}">${i + 1}${now ? '<span class="hidden sm:block text-center pb-1">Vandaag</span><span class="sr-only sm:hidden">Vandaag</span>' : ''}</div>`;
       const shown = list.slice(0, 4);
-      return `<button type="button" ${place} onclick="showDay('${d}')" aria-label="${weekDay(d)}: ${list.map(r => r.artist.artist).join(', ')}" class="relative aspect-square rounded-lg overflow-hidden shadow hover:scale-110 hover:z-10 focus-visible:z-10 transition-transform ${ring}">
+      return `<button type="button" ${place} ${current} onclick="showDay('${d}')" aria-label="${weekDay(d)}: ${list.map(r => r.artist.artist).join(', ')}" class="relative aspect-square rounded-lg overflow-hidden shadow hover:scale-110 hover:z-10 focus-visible:z-10 transition-transform ${ring}">
         <span class="absolute inset-0 grid gap-px ${shown.length > 1 ? 'grid-cols-2' : ''} ${shown.length > 2 ? 'grid-rows-2' : ''}">${shown.map((r, k) => `<span class="${shown.length === 3 && !k ? 'row-span-2' : ''} overflow-hidden relative"><span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-full aspect-square" style="${coverStyle(r.artist)}"></span></span>`).join('')}</span>
         <span class="absolute left-0.5 top-0.5 rounded bg-black/75 text-white text-xs font-bold px-1">${i + 1}</span>
         ${list.length > 1 ? `<span class="absolute right-0.5 bottom-0.5 rounded-full bg-yellow-400 text-black text-xs font-extrabold px-1.5">${list.length}</span>` : ''}
