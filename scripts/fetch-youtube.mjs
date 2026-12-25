@@ -3,6 +3,7 @@ import fs from "node:fs";
 
 const ARTISTS = "data/artists.json";
 const SNAPSHOTS = "data/snapshots.json";
+const UPDATED = "data/updated.json";
 
 const apiKey = process.env.YOUTUBE_API_KEY;
 if (!apiKey) {
@@ -23,13 +24,14 @@ function videoId(artist) {
 
 const ids = [...new Set(artists.map(videoId).filter(Boolean))];
 const views = new Map();
+const published = new Map();
 const failedIds = new Set();
 let apiError = null;
 
 for (let i = 0; i < ids.length; i += 50) {
   const chunk = ids.slice(i, i + 50);
   try {
-    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${chunk.join(",")}`, {
+    const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics,snippet&id=${chunk.join(",")}`, {
       headers: { "X-Goog-Api-Key": apiKey },
       signal: AbortSignal.timeout(30_000)
     });
@@ -38,6 +40,7 @@ for (let i = 0; i < ids.length; i += 50) {
     for (const item of data.items ?? []) {
       const count = item.statistics?.viewCount;
       if (count !== undefined) views.set(item.id, Number(count));
+      if (item.snippet?.publishedAt) published.set(item.id, new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam" }).format(new Date(item.snippet.publishedAt)));
     }
   } catch (error) {
     apiError = error.message;
@@ -68,11 +71,18 @@ for (const artist of artists) {
 if (saved) {
   snapshots.sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
   fs.writeFileSync(SNAPSHOTS, `${JSON.stringify(snapshots, null, 2)}\n`, "utf8");
+  const updated = fs.existsSync(UPDATED) ? JSON.parse(fs.readFileSync(UPDATED, "utf8")) : {};
+  updated.youtube = new Date().toISOString();
+  fs.writeFileSync(UPDATED, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
 }
 
 console.log(`YouTube ${today}: ${saved} nummers opgeslagen.`);
 if (unavailable.length) console.log(`Geen video ingevuld: ${unavailable.join(", ")}.`);
 if (notFound.length) console.log(`::warning::Video niet gevonden of zonder teller: ${notFound.join(", ")}.`);
+// Ter controle van releaseDate: staat de video op een andere dag online dan in de lijst?
+const listed = (artist) => (artist.releaseDate ?? "").split("-").reverse().map((part) => part.padStart(2, "0")).join("-");
+const different = artists.filter((a) => published.has(videoId(a)) && published.get(videoId(a)) !== listed(a));
+for (const a of different) console.log(`Datum wijkt af: #${a.number} ${a.artist}: lijst ${listed(a)}, YouTube ${published.get(videoId(a))}`);
 if (apiError) console.error(`YouTube API-fout: ${apiError}`);
 if (apiError || saved === 0) {
   if (!apiError) console.error("Geen enkele video gevonden.");

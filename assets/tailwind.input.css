@@ -45,3 +45,8 @@
   --amber-900: 253 230 138;
   --green-800: 110 222 150;
 }
+
+/* Witte tekst direct op de kleuren van de kop: een zachte schaduw houdt die leesbaar. */
+.header-text {
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.55);
+}
