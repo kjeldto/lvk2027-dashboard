@@ -15,12 +15,12 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=fd45a216" />
+  <link rel="stylesheet" href="assets/style.css?v=4b6bdcd5" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
   <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none" aria-hidden="true">
-    <div id="backdrop" class="absolute -inset-1/4 -rotate-6 text-justify text-2xl leading-relaxed font-extrabold uppercase text-slate-900 opacity-[0.045] dark:opacity-[0.055]"></div>
+    <div id="backdrop" class="absolute -inset-1/4 -rotate-6 text-justify text-2xl leading-relaxed font-extrabold uppercase text-slate-900 opacity-[0.045] dark:opacity-[0.055]"><div></div></div>
   </div>
   <header class="bg-gradient-to-r from-red-700 via-yellow-600 to-green-700 dark:from-red-900 dark:via-yellow-700 dark:to-green-900 text-white shadow header-text">
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-wrap items-center gap-3">
@@ -224,11 +224,18 @@
     let mapSelected = null;
     let updated = {};
 
-    // Vaak genoeg herhaald om ook een groot scherm te vullen; namen breken niet af.
+    // De namen worden herhaald tot het hele scherm gevuld is, ook op grote monitoren; namen breken niet af.
     function renderBackdrop() {
-      const names = artists.map(a => a.artist.replaceAll(' ', '\u00a0')).join('  •  ');
-      document.getElementById('backdrop').textContent = Array(12).fill(names).join('  •  ');
+      if (!artists.length) return;
+      const box = document.getElementById('backdrop');
+      const text = box.firstElementChild;
+      const names = artists.map(a => a.artist.replaceAll(' ', '\u00a0')).join('  •  ') + '  •  ';
+      if (!text.textContent) text.textContent = names.repeat(4);
+      for (let i = 0; i < 20 && text.offsetHeight < box.clientHeight + 80; i++) {
+        text.textContent += names.repeat(Math.max(1, Math.ceil(text.textContent.length / names.length * (box.clientHeight + 80 - text.offsetHeight) / text.offsetHeight)));
+      }
     }
+    addEventListener('resize', renderBackdrop);
 
     async function loadData() {
       // no-cache: altijd nagaan of er nieuwere cijfers zijn, anders toont de browser tot 10 minuten oude.
