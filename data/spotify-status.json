@@ -1,11 +1,11 @@
 {
   "quota": {
     "limit": 5000,
-    "remaining": 4942,
-    "resetAt": "2027-01-25T10:20:00.215Z"
+    "remaining": 4886,
+    "resetAt": "2027-01-25T10:20:00.935Z"
   },
   "day": "2026-12-25",
-  "usedToday": 57,
+  "usedToday": 116,
   "tracks": {
     "1": {
       "trackId": "3w33FlGVscAtlIY7713mbJ",
