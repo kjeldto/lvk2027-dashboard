@@ -12,13 +12,9 @@
     <div class="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">51e LVK 2027 Tracker</h1>
-        <p class="text-sm text-white/90">60 halvefinalisten • Inclusief vervanger #52 Timo &amp; Dave (Nieuwstadt)</p>
+        <p class="text-sm text-white/90">60 halvefinalisten</p>
       </div>
-      <div class="flex flex-wrap gap-2 text-xs font-medium">
-        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 1: 8 jan</span>
-        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 2: 15 jan</span>
-        <span class="bg-black/20 px-2.5 py-1 rounded-full">HF 3: 22 jan</span>
-      </div>
+      <div id="countdowns" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
     </div>
   </header>
 
@@ -476,14 +472,14 @@
     const youtubeId = a => /(?:^|[/=])([\w-]{11})(?:[?&]|$)/.exec(a.youtubeVideoId || '')?.[1];
     const imageUrl = a => youtubeId(a) ? `https://i.ytimg.com/vi/${youtubeId(a)}/mqdefault.jpg` : a.thumbnail;
     const thumbnail = a => `
-      <div class="relative shrink-0 w-28 aspect-video rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
+      <div class="relative shrink-0 w-36 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
         <span aria-hidden="true">♪</span>
         ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full ${youtubeId(a) ? 'object-cover' : 'object-contain'}" />` : ''}
       </div>`;
 
     const listenLink = (a, source, name, url, text, color) => available(a, source)
-      ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="text-sm font-semibold ${color} underline py-1">${text}</a>`
-      : `<span class="text-sm text-slate-500 py-1">Niet op ${name}</span>`;
+      ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="block text-sm leading-none font-semibold ${color} underline py-2 -my-2">${text}</a>`
+      : `<span class="text-sm leading-none text-slate-500">Geen ${name}</span>`;
 
     function renderOverview() {
       const q = document.getElementById('searchInput').value.toLowerCase();
@@ -496,26 +492,24 @@
         return matchQ && matchHF && matchR;
       });
       document.getElementById('overviewList').innerHTML = filtered.map(a => `
-        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-2">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
-              ${a.replacedArtist ? '<span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
-            </div>
-            <div class="flex gap-3 mt-2">
-              ${thumbnail(a)}
-              <div class="min-w-0">
-                <h3 class="font-bold text-slate-900">${a.artist}</h3>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
+          <div class="flex-1 flex items-stretch justify-between gap-3">
+            <div class="min-w-0 flex flex-col justify-between gap-3">
+              <div>
+                <span class="inline-block align-top text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+                ${a.replacedArtist ? '<span class="inline-block align-top text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
+                <h3 class="font-bold text-slate-900 mt-1">${a.artist}</h3>
                 <p class="text-sm text-slate-700">${a.title}</p>
                 <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
               </div>
+              <div class="flex flex-wrap gap-x-4 gap-y-3">
+                ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'YouTube', 'text-red-700')}
+                ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Spotify', 'text-green-800')}
+              </div>
             </div>
-            ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2 mt-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
+            ${thumbnail(a)}
           </div>
-          <div class="flex flex-wrap gap-x-4">
-            ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'Bekijk op YouTube', 'text-red-700')}
-            ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Luister op Spotify', 'text-green-800')}
-          </div>
+          ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
         </div>
       `).join('');
     }
@@ -599,6 +593,35 @@
       });
     }
 
+    // Tijden volgens stichtinglvk.nl: uitzendingen op L1 en aanvang finale. Nederlandse wintertijd (+01:00).
+    const EVENTS = [
+      { name: 'Halve finale 1', date: '8 jan', start: '2027-01-08T18:00:00+01:00' },
+      { name: 'Halve finale 2', date: '15 jan', start: '2027-01-15T18:00:00+01:00' },
+      { name: 'Halve finale 3', date: '22 jan', start: '2027-01-22T18:00:00+01:00' },
+      { name: 'Finale', date: '29 jan', start: '2027-01-29T20:00:00+01:00' }
+    ];
+
+    function countdown(event) {
+      const left = Math.ceil((Date.parse(event.start) - Date.now()) / 1000);
+      if (left <= 0) return today() === event.start.slice(0, 10) ? 'Begonnen!' : 'Geweest';
+      const two = n => String(n).padStart(2, '0');
+      return `${Math.floor(left / 86400)}d ${two(Math.floor(left / 3600) % 24)}:${two(Math.floor(left / 60) % 60)}:${two(left % 60)}`;
+    }
+
+    function startCountdowns() {
+      const box = document.getElementById('countdowns');
+      box.innerHTML = EVENTS.map(e => `
+        <div class="bg-black/40 rounded-lg px-3 py-1.5">
+          <div class="text-xs font-medium whitespace-nowrap">${e.name}: ${e.date}</div>
+          <div role="timer" class="text-sm font-bold tabular-nums whitespace-nowrap"></div>
+        </div>`).join('');
+      const timers = box.querySelectorAll('[role=timer]');
+      const tick = () => EVENTS.forEach((e, i) => { timers[i].textContent = countdown(e); });
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    startCountdowns();
     loadData();
   </script>
 </body>
