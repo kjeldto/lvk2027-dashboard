@@ -332,8 +332,7 @@
 
     function sourceCell(source, data, compact) {
       const name = compact ? `${source === 'youtube' ? 'YouTube' : 'Spotify'}: ` : '';
-      if (!data.available) return `<span class="text-slate-500">${name}niet beschikbaar</span>`;
-      if (!data.last) return `<span class="text-slate-500">${name}nog niet opgehaald</span>`;
+      if (!data.last) return `<span class="text-slate-500" title="${data.available ? 'Nog niet opgehaald' : 'Niet beschikbaar'}">${name}–</span>`;
       // MyStreamCount geeft 0 zolang een nummer minder dan 1.000 streams heeft.
       const count = source === 'spotify' && data.last.value === 0 ? '&lt; 1.000' : formatCount(data.last.value);
       const growth = data.growth === null ? '' :
