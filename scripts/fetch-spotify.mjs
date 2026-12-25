@@ -1,11 +1,13 @@
 // Haalt Spotify-streams op via de API van MyStreamCount (RapidAPI: "Spotify Stream Count").
-// Het gratis abonnement heeft een vast maandtegoed. De API meldt bij elk antwoord hoeveel er
-// over is; het script verdeelt dat over de resterende dagen en stopt voor het tegoed op is.
+// Het abonnement heeft een vast maandtegoed. De API meldt bij elk antwoord hoeveel er over is;
+// het script verdeelt dat over de resterende dagen en stopt voor het tegoed op is, zodat er
+// nooit bijbetaald hoeft te worden. Bij 5000 per maand passen alle nummers elke dag.
 // Eén opvraging levert alle bekende dagcijfers van één nummer, dus gemiste dagen worden aangevuld.
 import fs from "node:fs";
 
 const HOST = "spotify-stream-count.p.rapidapi.com";
-const RESERVE = 2; // zoveel opvragingen blijven altijd ongebruikt
+const RESERVE_SHARE = 0.04; // dit deel van het maandtegoed blijft altijd ongebruikt
+const MAX_TRIES = 3; // per nummer, bij een tijdelijke storing
 const MAX_FAILURES_IN_A_ROW = 3;
 const ARTISTS = "data/artists.json";
 const SNAPSHOTS = "data/snapshots.json";
@@ -53,9 +55,13 @@ const queue = artists
       a.number - b.number
   );
 
+const reserve = () => Math.ceil(status.quota.limit * RESERVE_SHARE);
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function mayRequest() {
   if (!status.quota) return true;
   const { remaining, resetAt } = status.quota;
+  const RESERVE = reserve();
   if (remaining <= RESERVE) return false;
   const daysLeft = Math.max(1, Math.ceil((Date.parse(resetAt) - now) / 86_400_000));
   const allowedToday = Math.ceil((remaining + status.usedToday - RESERVE) / daysLeft);
@@ -102,19 +108,35 @@ for (const artist of queue) {
   let quotaKnown = false;
 
   try {
-    status.usedToday++;
-    if (status.quota) status.quota.remaining--;
-    const res = await fetch(`https://${HOST}/v1/spotify/tracks/${id}/streams`, {
-      headers: { "X-RapidAPI-Key": apiKey, "X-RapidAPI-Host": HOST },
-      signal: AbortSignal.timeout(30_000)
-    });
-    quotaKnown = updateQuota(res.headers);
+    let res;
+    for (let attempt = 1; ; attempt++) {
+      let problem = null;
+      res = null;
+      status.usedToday++;
+      if (status.quota) status.quota.remaining--;
+      try {
+        res = await fetch(`https://${HOST}/v1/spotify/tracks/${id}/streams`, {
+          headers: { "X-RapidAPI-Key": apiKey, "X-RapidAPI-Host": HOST },
+          signal: AbortSignal.timeout(30_000)
+        });
+        quotaKnown = updateQuota(res.headers);
+      } catch (error) {
+        problem = error;
+      }
+      // 429 met genoeg tegoed betekent: te snel achter elkaar.
+      const temporary = problem || res.status >= 500 || (res.status === 429 && status.quota?.remaining > reserve());
+      if (!temporary || attempt === MAX_TRIES || !mayRequest()) {
+        if (problem) throw problem;
+        break;
+      }
+      await pause(5000 * attempt);
+    }
     if (res.status === 401 || res.status === 403) {
       fatal = `De API weigert de sleutel (${res.status}). Controleer het secret RAPIDAPI_KEY en je abonnement op RapidAPI.`;
       break;
     }
     if (res.status === 429) {
-      fatal = "De API meldt dat het tegoed op is (429). Er is niets extra's opgehaald.";
+      fatal = "De API weigert meer opvragingen (429): het tegoed is op of het gaat te snel.";
       break;
     }
     if (!res.ok) throw new Error(`API-fout ${res.status}`);
@@ -143,7 +165,7 @@ for (const artist of queue) {
     fatal = "De API gaf geen tegoed door; gestopt om geen limiet te overschrijden.";
     break;
   }
-  await new Promise((resolve) => setTimeout(resolve, 1100)); // rustig na elkaar
+  await pause(1100); // rustig na elkaar
 }
 
 snapshots.sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);

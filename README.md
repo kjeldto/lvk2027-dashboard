@@ -8,7 +8,7 @@ Deze zip bevat de complete bestandenstructuur om direct op GitHub Pages te zette
 4. `.github/workflows/fetch-stats.yml` – Automatische dagelijkse GitHub Action (10:17 UTC, 11:17 in de Nederlandse winter).
 5. `scripts/fetch-youtube.mjs` – Haalt YouTube-views op via de officiële YouTube Data API v3.
 6. `scripts/fetch-spotify.mjs` – Haalt Spotify-streams op via de API van MyStreamCount op RapidAPI.
-7. `data/spotify-status.json` – Houdt bij welk nummer wanneer is opgehaald en hoeveel gratis tegoed er over is.
+7. `data/spotify-status.json` – Houdt bij welk nummer wanneer is opgehaald en hoeveel tegoed er over is.
 
 ## Installatie op GitHub (zonder code)
 1. Maak een **Public** repository aan op github.com.
@@ -18,11 +18,11 @@ Deze zip bevat de complete bestandenstructuur om direct op GitHub Pages te zette
 5. Zet onder **Settings -> Pages** de bron op `main` / `/ (root)`.
 
 ## Spotify-cijfers
-- Het gratis abonnement geeft 50 opvragingen per maand. Het script verdeelt die over de maand (ongeveer 2 nummers per dag) en laat er altijd 2 over.
-- Nummers zonder cijfer gaan voor, daarna de oudste meting. Zodra precies 20 nummers in `data/artists.json` `"finalist": true` hebben, gaan die 20 voor.
+- Alle nummers met een MyStreamCount-link worden iedere dag opgehaald. Dat kost ongeveer 59 opvragingen per dag, dus ruim 1.800 van de 5.000 per maand.
+- Het script laat altijd 4% van het maandtegoed ongebruikt en stopt daarvoor vanzelf, zodat er geen extra kosten ontstaan.
 - Bij elke opvraging worden ook de eerdere dagen aangevuld die MyStreamCount kent.
-- Staat er meer tegoed op je account, dan haalt het script vanzelf meer nummers per dag op.
-- **Zelf een run starten:** tabblad **Actions** -> **Dagelijkse streamcijfers** -> **Run workflow**. Een tweede run op dezelfde dag verbruikt geen extra tegoed als het deel van die dag al op is.
+- Wordt het abonnement kleiner, dan verdeelt het script de nummers vanzelf over meerdere dagen.
+- **Zelf een run starten:** tabblad **Actions** -> **Dagelijkse streamcijfers** -> **Run workflow**. Een tweede run op dezelfde dag haalt alleen nummers op die nog niet aan de beurt waren.
 
 ## YouTube-cijfers
 Alle nummers met een video worden iedere dag opgehaald. Vul bij `youtubeVideoId` het video-ID in; een hele YouTube-link werkt ook. Gebruik `-` als er geen video is.
