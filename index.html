@@ -493,6 +493,13 @@
       if (name === 'regions') renderRegions();
     }
 
+    // Het veld bevat een video-ID, maar een hele YouTube-link werkt ook.
+    const youtubeUrl = a => /^https:\/\//.test(a.youtubeVideoId) ? a.youtubeVideoId : `https://www.youtube.com/watch?v=${a.youtubeVideoId}`;
+
+    const listenLink = (a, source, name, url, text, color) => available(a, source)
+      ? `<a href="${url}" target="_blank" rel="noopener" aria-label="${a.title} van ${a.artist} op ${name}" class="text-sm font-semibold ${color} underline py-1">${text}</a>`
+      : `<span class="text-sm text-slate-500 py-1">Niet op ${name}</span>`;
+
     function renderOverview() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       const hf = document.getElementById('filterHF').value;
@@ -515,9 +522,10 @@
             <p class="text-xs text-slate-500 mt-1">${a.city} • ${a.region}</p>
             ${a.replacedArtist ? `<p class="text-xs text-amber-800 bg-amber-50 rounded p-2 mt-2">Vervangt ${a.replacedArtist}. ${a.replacedReason || ''}</p>` : ''}
           </div>
-          ${available(a, 'spotify')
-            ? `<a href="${a.spotifyUrl}" target="_blank" rel="noopener" aria-label="Luister naar ${a.title} van ${a.artist} op Spotify" class="self-start text-sm font-semibold text-green-800 underline py-1">Luister op Spotify</a>`
-            : '<span class="text-sm text-slate-500 py-1">Niet op Spotify</span>'}
+          <div class="flex flex-wrap gap-x-4">
+            ${listenLink(a, 'youtube', 'YouTube', youtubeUrl(a), 'Bekijk op YouTube', 'text-red-700')}
+            ${listenLink(a, 'spotify', 'Spotify', a.spotifyUrl, 'Luister op Spotify', 'text-green-800')}
+          </div>
         </div>
       `).join('');
     }
