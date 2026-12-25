@@ -15,7 +15,7 @@
     const applyTheme = () => document.documentElement.classList.toggle('dark', savedTheme() ? savedTheme() === 'dark' : systemDark.matches);
     applyTheme();
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=4b6bdcd5" />
+  <link rel="stylesheet" href="assets/style.css?v=cf27bb24" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -56,7 +56,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 id="standingsTitle" class="text-lg font-bold">Tussenstand</h2>
-            <p id="standingsUpdated" class="text-sm text-slate-600"></p>
+            <p id="standingsUpdated" class="mt-0.5 text-xs text-slate-600 whitespace-pre-line"></p>
           </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:shrink-0">
             <select id="standingsGroup" aria-label="Groep" onchange="renderStandings()" class="bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
@@ -365,7 +365,7 @@
         group === 'finalists' ? `${kind} van de 20 finalisten` :
         group === 'all' ? `${kind} van de 60 halvefinalisten` : `${kind} halve finale ${group}`;
       document.getElementById('standingsUpdated').textContent =
-        `${describe('YouTube', 'youtube')} · ${describe('Spotify', 'spotify')}`;
+        `${describe('YouTube', 'youtube')}\n${describe('Spotify', 'spotify')}`;
 
       const onSpotify = rows.filter(r => r.spotify.available);
       const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
