@@ -2,7 +2,7 @@
 
 Deze zip bevat de complete bestandenstructuur om direct op GitHub Pages te zetten:
 
-1. `index.html` – Het interactieve dashboard (Tussenstand, Deelnemers, Tracker, Kaart, Releasekalender, Bronnen).
+1. `index.html` – Het interactieve dashboard (Tussenstand, Deelnemers, Tracker, Kaart, Kalender, Bronnen).
 2. `data/artists.json` – Alle 60 halvefinalisten inclusief vervanger #52 (*Timo & Dave – Vief menute*, Nieuwstadt).
 3. `data/snapshots.json` – Start leeg (`[]`) en wordt dagelijks aangevuld met YouTube- en Spotify-cijfers.
 4. `.github/workflows/fetch-stats.yml` – Automatische dagelijkse GitHub Action (10:17 UTC, 11:17 in de Nederlandse winter).
