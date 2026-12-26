@@ -1176,19 +1176,16 @@ addEventListener('pageshow', e => {
 
 let artistChart = null;
 // De speler van YouTube laadt pas na een klik; tot die tijd staat er alleen een plaatje.
-const videoCard = a => !youtubeId(a) ? '' : `
-    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
-      <h3 class="text-lg font-bold">Video</h3>
-      <div id="video" class="relative mt-3 h-[200px] min-[440px]:h-auto min-[440px]:aspect-video w-full rounded-lg overflow-hidden bg-slate-900">
-        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-lg overflow-hidden">
+const videoBox = a => !youtubeId(a) ? '' : `
+      <div id="video" class="relative shrink-0 h-[200px] min-[440px]:h-auto min-[440px]:aspect-video w-full lg:w-[356px] xl:w-[398px] lg:self-start rounded-xl overflow-hidden bg-slate-900">
+        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-xl overflow-hidden">
           <img src="https://i.ytimg.com/vi/${youtubeId(a)}/maxresdefault.jpg" alt="" loading="lazy" onload="if (this.naturalWidth < 200) this.src = this.src.replace('maxres', 'hq')" onerror="this.onerror = null; this.src = this.src.replace('maxres', 'hq')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
           <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-content-center w-16 h-16 rounded-full bg-red-700 shadow-lg group-hover:bg-red-800">
             <svg viewBox="0 0 24 24" class="w-8 h-8 translate-x-0.5" fill="#ffffff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
           </span>
+          <span class="absolute inset-x-0 bottom-0 px-3 py-1.5 text-xs text-left" style="background: rgb(0 0 0 / .75); color: #fff">Speelt af via YouTube, dat gegevens over je bezoek kan opslaan</span>
         </button>
-      </div>
-      <p class="mt-3 text-xs text-slate-600">De video speelt af via YouTube. YouTube kan dan gegevens over je bezoek opslaan.</p>
-    </div>`;
+      </div>`;
 
 function playVideo() {
   const a = artists.find(x => x.number === ARTIST), frame = document.createElement('iframe');
@@ -1228,8 +1225,8 @@ async function renderArtist() {
 
   panel.innerHTML = `
     <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
-    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 sm:gap-6">
-      <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap gap-4 sm:gap-6 lg:gap-4 xl:gap-6">
+      <div class="relative shrink-0 self-start w-full max-w-[420px] sm:w-56 lg:w-[200px] xl:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
         ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
       </div>
       <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
@@ -1246,6 +1243,7 @@ async function renderArtist() {
           ${listenLink(a, 'spotify', 'w-7 h-7')}
         </div>
       </div>
+      ${videoBox(a)}
     </div>
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="col-span-2 lg:col-span-1">${tile('Positie', `${place ?? '–'} <span class="text-sm align-middle">${moveArrow(moved(a.number), since)}</span>`, `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
@@ -1254,9 +1252,7 @@ async function renderArtist() {
       ${source('YouTube', row.youtube)}
       ${source('Spotify', row.spotify)}
     </div>
-    <div class="grid ${youtubeId(a) ? 'lg:grid-cols-2' : ''} gap-4 items-start">
-    ${videoCard(a)}
-    <div class="space-y-4 min-w-0">
+    <div class="grid ${a.lyricist || a.composer ? 'lg:grid-cols-2' : ''} gap-4">
     ${a.lyricist || a.composer ? `
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
       <h3 class="text-lg font-bold">Credits</h3>
@@ -1267,7 +1263,6 @@ async function renderArtist() {
       <p class="mt-3 text-xs text-slate-600">Bron: Stichting LVK</p>
     </div>` : ''}
     ${lastYear(a)}
-    </div>
     </div>
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
       <h3 class="text-lg font-bold">Verloop van het totaal</h3>
