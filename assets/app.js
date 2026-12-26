@@ -1387,7 +1387,7 @@ function showDay(date) {
   const dialog = document.getElementById('dayDialog');
   const news = date !== FINALISTS_DAY ? '' : `
       <p class="mt-3 font-semibold">Bekendmaking van de 20 finalisten</p>
-      <p class="mt-1 text-sm text-slate-600">Met de loting, via L1 radio tussen 11.00 en 15.00 uur.</p>`;
+      <p class="mt-1 text-sm text-slate-600">Op L1 tussen 11.00 en 15.00 uur.</p>`;
   dialog.innerHTML = `
     <div class="p-4">
       <h2 id="dayTitle" class="text-lg font-bold first-letter:uppercase">${weekDay(date)}</h2>${news}
