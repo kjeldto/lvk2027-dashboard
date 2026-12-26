@@ -1199,7 +1199,7 @@ async function renderArtist() {
     data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
 
   panel.innerHTML = `
-    <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="inline-block text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
+    <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
     <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
       <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
         ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
