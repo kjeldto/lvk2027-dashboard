@@ -40,8 +40,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=4cc20837" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=4d2eb3d6" />
+  <script src="assets/app.js?v=e69085fd" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=aa00ec76" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -120,20 +120,12 @@
             <h2 id="standingsTitle" class="text-lg font-bold">Tussenstand</h2>
             <p id="standingsUpdated" class="mt-0.5 text-xs text-slate-600 whitespace-pre-line"></p>
           </div>
-          <div class="flex flex-wrap sm:flex-nowrap gap-2 sm:shrink-0">
+          <div class="sm:shrink-0">
             <div role="group" aria-label="Kies een halve finale" data-group="standings" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
               <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('standings', '1')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
               <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('standings', '2')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
               <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('standings', '3')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
             </div>
-            <select id="standingsSort" aria-label="Sorteren" onchange="renderStandings()" class="flex-1 min-w-36 sm:flex-none bg-surface border border-slate-300 rounded-lg px-3 py-2 text-sm">
-              <option value="total">Stand op totaal</option>
-              <option value="perDay">Gemiddeld per dag</option>
-              <option value="youtube">Stand op YouTube</option>
-              <option value="spotify">Stand op Spotify</option>
-              <option value="youtubeGrowth">Groei YouTube</option>
-              <option value="spotifyGrowth">Groei Spotify</option>
-            </select>
           </div>
         </div>
         <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
@@ -142,15 +134,28 @@
         <table class="w-full text-sm">
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
-              <th class="py-2 pl-3 pr-2 w-14">Positie</th>
-              <th class="py-2 pr-2 lg:pr-3">Artiest</th>
-              <th class="py-2 pr-2 lg:pr-3 hidden sm:table-cell" title="Plaats in de finale van het LVK 2026">F2026</th>
-              <th class="py-2 pr-2 lg:pr-3 hidden lg:table-cell">Plaats van inzending</th>
-              <th class="py-2 pr-2 lg:pr-3 hidden lg:table-cell">Regio</th>
-              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">YouTube</th>
-              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Spotify</th>
-              <th class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell">Per dag</th>
-              <th class="py-2 pr-2 lg:pr-3 text-right">Totaal</th>
+              <th scope="col" class="py-2 pl-3 pr-2 w-14"><button type="button" data-sort="position" onclick="sortStandings('position')" class="sort-button ">Positie</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3"><button type="button" data-sort="artist" onclick="sortStandings('artist')" class="sort-button ">Artiest</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 hidden sm:table-cell" title="Plaats in de finale van het LVK 2026"><button type="button" data-sort="final2026" onclick="sortStandings('final2026')" class="sort-button ">F2026</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 hidden lg:table-cell"><button type="button" data-sort="city" onclick="sortStandings('city')" class="sort-button ">Plaats van inzending</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 hidden lg:table-cell"><button type="button" data-sort="region" onclick="sortStandings('region')" class="sort-button ">Regio</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="youtube" onclick="sortStandings('youtube')" class="sort-button ">YouTube</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="spotify" onclick="sortStandings('spotify')" class="sort-button ">Spotify</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="perDay" onclick="sortStandings('perDay')" class="sort-button ">Per dag</button></th>
+              <th scope="col" class="py-2 pr-2 lg:pr-3 text-right"><button type="button" data-sort="total" onclick="sortStandings('total')" class="sort-button ">Totaal</button></th>
+            </tr>
+            <!-- Kolommen die op een smal scherm niet passen, zijn hier wel te kiezen om op te sorteren. -->
+            <tr class="lg:hidden">
+              <td colspan="9" class="px-3 pb-2">
+                <div role="group" aria-label="Sorteren op" class="flex flex-wrap gap-x-2.5 min-[380px]:gap-x-3.5 gap-y-1 text-xs font-semibold">
+                  <button type="button" data-sort="youtube" onclick="sortStandings('youtube')" class="sort-button sm:hidden">YouTube</button>
+                  <button type="button" data-sort="spotify" onclick="sortStandings('spotify')" class="sort-button sm:hidden">Spotify</button>
+                  <button type="button" data-sort="perDay" onclick="sortStandings('perDay')" class="sort-button sm:hidden">Per dag</button>
+                  <button type="button" data-sort="final2026" onclick="sortStandings('final2026')" class="sort-button sm:hidden">F2026</button>
+                  <button type="button" data-sort="city" onclick="sortStandings('city')" class="sort-button ">Plaats</button>
+                  <button type="button" data-sort="region" onclick="sortStandings('region')" class="sort-button ">Regio</button>
+                </div>
+              </td>
             </tr>
           </thead>
           <tbody id="standingsBody"></tbody>
@@ -161,12 +166,7 @@
     <!-- OVERVIEW -->
     <section id="panel-overview" class="hidden space-y-4">
       <h2 class="sr-only">Deelnemers</h2>
-      <div role="group" aria-label="Kies een halve finale" data-group="overview" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
-        <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('overview', '1')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
-        <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('overview', '2')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
-        <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('overview', '3')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
-      </div>
-      <div id="overviewList" class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4"></div>
+      <div id="overviewList" class="space-y-8"></div>
     </section>
 
     <!-- STREAMS -->
@@ -178,11 +178,11 @@
             <p id="streamsHint" class="text-sm text-slate-600"></p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <select id="metricSelect" aria-label="Streams van" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
-              <option value="total">Totaal</option>
-              <option value="youtube">YouTube-weergaven</option>
-              <option value="spotify">Spotify-streams</option>
-            </select>
+            <div role="group" aria-label="Streams van" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
+              <button type="button" data-metric="total" aria-pressed="true" onclick="pickMetric('total')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Totaal</button>
+              <button type="button" data-metric="youtube" aria-pressed="false" onclick="pickMetric('youtube')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">YouTube</button>
+              <button type="button" data-metric="spotify" aria-pressed="false" onclick="pickMetric('spotify')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Spotify</button>
+            </div>
             <select id="presetSelect" aria-label="Deelnemers in de grafiek" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
               <option value="top">Top 10</option>
               <option value="own">Zelf kiezen</option>
@@ -243,7 +243,8 @@
     <!-- RELEASEKALENDER -->
     <section id="panel-releases" data-covers="1947d87c" class="hidden space-y-4">
       <h2 class="sr-only">Kalender</h2>
-      <div class="release-sky relative overflow-hidden rounded-xl shadow-sm text-white">
+      <!-- Verborgen; zie releaseWord in app.js. -->
+      <div id="releaseShow" class="release-sky isolate hidden relative overflow-hidden rounded-xl shadow-sm text-white">
         <button type="button" onclick="replayReleases()" class="absolute right-3 top-3 z-10 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-2 text-sm font-semibold motion-reduce:hidden">Opnieuw</button>
         <div id="releaseScroll" class="overflow-x-auto overflow-y-hidden"><div id="releaseSky" class="relative"></div></div>
       </div>

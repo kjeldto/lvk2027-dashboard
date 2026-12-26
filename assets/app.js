@@ -95,6 +95,7 @@ async function loadData() {
     groups.standings = 'finalists';
   }
   Object.assign(groups, history.state?.groups); // keuze van vóór het openen van een deelnemerspagina
+  sorting = history.state?.sorting ?? sorting;
   showGroups();
   renderStandings();
   mapSelected = history.state?.map ?? null;
@@ -220,7 +221,7 @@ function sourceCell(source, data, compact) {
 }
 
 // Gekozen halve finale per tabblad: 'all', '1', '2', '3' of (zodra bekend) 'finalists'.
-const groups = { standings: 'all', overview: 'all' };
+const groups = { standings: 'all' };
 const inGroup = (a, group) => group === 'all' || (group === 'finalists' ? a.finalist === true : String(a.semiFinal) === group);
 
 function showGroups() {
@@ -232,19 +233,53 @@ function showGroups() {
 function pickGroup(tab, value) {
   groups[tab] = groups[tab] === value ? 'all' : value;
   showGroups();
-  if (tab === 'standings') renderStandings();
-  else renderOverview();
+  renderStandings();
 }
+
+// ---- Sorteren op een kolomkop: nog een keer kiezen draait de volgorde om ----
+let sorting = { key: 'total', down: true };
+const SORT_VALUES = {
+  position: (r, rank) => rank, artist: r => r.artist.artist, final2026: r => r.artist.lvk2026?.finalRank ?? null,
+  city: r => r.artist.city, region: r => r.artist.region,
+  youtube: r => currentValue(r, 'youtube'), spotify: r => currentValue(r, 'spotify'), perDay: r => r.perDay, total: r => r.total
+};
+const highestFirst = key => ['youtube', 'spotify', 'perDay', 'total'].includes(key);
+
+function sortStandings(key) {
+  sorting = { key, down: sorting.key === key ? !sorting.down : highestFirst(key) };
+  renderStandings();
+}
+
+function sortRows(rows, now) {
+  const { key, down } = sorting, value = r => SORT_VALUES[key](r, now.get(r.artist.number));
+  return [...rows].sort((x, y) => {
+    const a = value(x), b = value(y);
+    // Zonder waarde altijd onderaan; bij een gelijke waarde telt de positie.
+    const order = (a === null) - (b === null) || (a === null ? 0 : (typeof a === 'string' ? a.localeCompare(b, 'nl', { sensitivity: 'base' }) : a - b) * (down ? -1 : 1));
+    return order || (now.get(x.artist.number) ?? Infinity) - (now.get(y.artist.number) ?? Infinity) || x.artist.number - y.artist.number;
+  });
+}
+
+function showSorting() {
+  document.querySelectorAll('[data-sort]').forEach(button => {
+    const active = button.dataset.sort === sorting.key, th = button.closest('th');
+    button.dataset.order = active ? (sorting.down ? 'down' : 'up') : '';
+    if (th) th.ariaSort = active ? (sorting.down ? 'descending' : 'ascending') : 'none';
+    else button.setAttribute('aria-pressed', active);
+  });
+}
+
 
 function renderStandings() {
   const group = groups.standings;
-  const metric = document.getElementById('standingsSort').value;
   const rows = artists
     .filter(a => inGroup(a, group))
     .map(standing);
 
-  const now = ranks(rows, r => currentValue(r, metric));
-  const { date: since, moved } = placesMoved(rows, metric);
+  // De positie gaat altijd over het totaal, ook als er op een andere kolom is gesorteerd.
+  const now = ranks(rows, r => r.total);
+  const { date: since, moved } = placesMoved(rows, 'total');
+  showSorting();
 
   const describe = (label, source) => {
     if (!updated[source]) return `${label}: nog geen cijfers`;
@@ -263,12 +298,9 @@ function renderStandings() {
   const spotifyKnown = onSpotify.filter(r => r.spotify.last).length;
   const note = document.getElementById('standingsNote');
   note.classList.toggle('hidden', spotifyKnown === onSpotify.length);
-  note.textContent = `Spotify is nu bekend voor ${spotifyKnown} van de ${onSpotify.length} nummers en komt er stap voor stap bij. Tot die tijd telt bij de andere nummers alleen YouTube mee. Kies "Stand op YouTube" voor een eerlijke vergelijking.`;
+  note.textContent = `Spotify is nu bekend voor ${spotifyKnown} van de ${onSpotify.length} nummers en komt er stap voor stap bij. Tot die tijd telt bij de andere nummers alleen YouTube mee. Sorteer op YouTube voor een eerlijke vergelijking.`;
 
-  const visible = [...rows]
-    .sort((x, y) => (now.get(x.artist.number) ?? Infinity) - (now.get(y.artist.number) ?? Infinity) || x.artist.number - y.artist.number);
-
-  document.getElementById('standingsBody').innerHTML = visible.map(r => {
+  document.getElementById('standingsBody').innerHTML = sortRows(rows, now).map(r => {
     const a = r.artist;
     const rank = now.get(a.number);
     return `
@@ -866,17 +898,15 @@ function listenLink(a, source, size) {
 }
 
 function renderOverview() {
-  const hf = groups.overview;
-  const filtered = artists.filter(a => inGroup(a, hf));
   // Zelfde positie als in de tussenstand van alle 60 op totaal.
   const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
-  document.getElementById('overviewList').innerHTML = filtered.map(a => `
+  const card = a => `
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
       <div class="flex items-stretch justify-between gap-3">
         <div class="min-w-0 min-h-36 flex flex-col justify-between gap-1">
           <div>
             <div class="flex flex-wrap gap-1">
-              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • HF ${a.semiFinal}</span>
+              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number}</span>
               <span class="text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
               ${finalBadge(a)}
             </div>
@@ -892,7 +922,20 @@ function renderOverview() {
         <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}${a.replacedArtist ? ' (Vervanger)' : ''}" class="shrink-0">${thumbnail(a)}</a>
       </div>
     </div>
-  `).join('');
+  `;
+  // Zodra de finalisten bekend zijn, staan die bovenaan in een eigen groep.
+  const known = finalistsKnown();
+  const sections = [
+    ...(known ? [['Finalisten', EVENTS[3], artists.filter(a => a.finalist === true)]] : []),
+    ...[1, 2, 3].map(n => [`${known ? 'Overige deelnemers halve' : 'Halve'} finale ${n}`, EVENTS[n - 1], artists.filter(a => a.semiFinal === n && !(known && a.finalist === true))])
+  ];
+  document.getElementById('overviewList').innerHTML = sections.map(([title, event, list]) => `
+    <section>
+      <div class="mb-3 flex flex-wrap items-baseline gap-x-3 border-b-2 border-red-700 pb-1.5">
+        <h2 class="text-xl font-bold">${title}</h2><span class="text-sm text-slate-600">${weekDay(event.start.slice(0, 10))}</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4">${list.map(card).join('')}</div>
+    </section>`).join('');
 }
 
 function renderSources() {
@@ -926,6 +969,13 @@ function pointFor(r, metric, date) {
   return values.length && !values.includes(null) ? values.reduce((x, y) => x + y, 0) : null;
 }
 
+let chartMetric = 'total';
+function pickMetric(metric) {
+  chartMetric = metric;
+  document.querySelectorAll('[data-metric]').forEach(b => b.setAttribute('aria-pressed', b.dataset.metric === metric));
+  renderStreamsChart();
+}
+
 async function renderStreamsChart() {
   const note = document.getElementById('streamsEmptyNote');
   try {
@@ -935,7 +985,7 @@ async function renderStreamsChart() {
     note.classList.remove('hidden');
     return;
   }
-  const metric = document.getElementById('metricSelect').value;
+  const metric = chartMetric;
   const preset = document.getElementById('presetSelect').value;
   document.getElementById('chartPicker').classList.toggle('hidden', preset !== 'own');
   let rows = artists.map(standing);
@@ -1116,7 +1166,7 @@ const cameFromSite = document.referrer.startsWith(`${location.origin}/`) && hist
 
 // Bij teruggaan dezelfde plek op de pagina en dezelfde gemeente tonen.
 addEventListener('pagehide', () => {
-  if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected, groups }, '');
+  if (!ARTIST) history.replaceState({ y: scrollY, map: mapSelected, groups, sorting }, '');
 });
 addEventListener('pageshow', e => {
   if (!e.persisted) return;
@@ -1251,7 +1301,7 @@ function renderReleases() {
 function renderReleaseSky() {
   const box = document.getElementById('releaseScroll'), sky = document.getElementById('releaseSky');
   const width = Math.max(1080, box.clientWidth);
-  if (width === skyWidth || !releases.length) return;
+  if (!box.clientWidth || width === skyWidth || !releases.length) return; // ook niet zolang de tijdlijn verborgen is
   skyWidth = width;
   const first = Date.parse(releases[0].date) - 3 * DAY, last = Date.parse(releases.at(-1).date) + 4 * DAY;
   const edge = 40;
@@ -1335,6 +1385,26 @@ function renderReleaseSky() {
     }).join('')}`;
   if (width > box.clientWidth) box.scrollLeft = eleven - 60;
 }
+
+// De ballonnentijdlijn is een verrassing: typ dit woord op de kalender, gevolgd door Enter.
+const releaseWord = 'miserabel';
+let typed = '';
+addEventListener('keydown', event => {
+  if (activeTab !== 'releases' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key !== 'Enter') {
+    if (event.key.length === 1) typed = (typed + event.key.toLowerCase()).slice(-releaseWord.length);
+    return;
+  }
+  const found = typed === releaseWord;
+  typed = '';
+  if (!found) return;
+  event.preventDefault();
+  const show = document.getElementById('releaseShow');
+  if (!show.classList.toggle('hidden')) {
+    replayReleases();
+    show.scrollIntoView({ block: 'nearest' });
+  }
+});
 
 function replayReleases() {
   skyWidth = 0;
