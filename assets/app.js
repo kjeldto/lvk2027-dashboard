@@ -304,9 +304,9 @@ function renderStandings() {
     const a = r.artist;
     const rank = now.get(a.number);
     return `
-      <tr class="border-b border-slate-100 align-top">
-        <td class="py-2.5 pl-3 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${moveArrow(moved(a.number), since)}</div></td>
-        <td class="py-2.5 pr-2 lg:pr-3">
+      <tr class="border-b last:border-b-0 border-slate-100 align-top">
+        <td class="py-2.5 pl-4 pr-2"><div class="font-bold text-base">${rank ?? '–'}</div><div class="text-xs">${moveArrow(moved(a.number), since)}</div></td>
+        <td class="py-2.5 pr-1 sm:pr-2 lg:pr-3">
           <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span>${finalBadge(a) && `<div class="sm:hidden my-0.5">${finalBadge(a)}</div>`}</div>
           <div class="text-slate-600">${a.title}</div>
           <div class="lg:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
@@ -324,7 +324,7 @@ function renderStandings() {
           <div class="font-medium">${r.perDay === null ? '–' : formatCount(r.perDay)}</div>
           ${r.days === null ? '' : `<div class="text-xs text-slate-500 whitespace-nowrap" title="Release: ${a.releaseDate}">${r.days} ${r.days === 1 ? 'dag' : 'dagen'}</div>`}
         </td>
-        <td class="py-2.5 pr-2 lg:pr-3 text-right tabular-nums">
+        <td class="py-2.5 pr-4 text-right tabular-nums">
           <div class="font-bold">${r.total === null ? '–' : formatCount(r.total)}</div>
           ${r.total !== null && r.provisional ? '<div class="text-xs text-slate-500">voorlopig</div>' : ''}
           ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
@@ -804,11 +804,11 @@ function renderMap() {
   const empty = sorted.filter(m => !m.count).map(m => m.name);
   document.getElementById('mapEmpty').textContent = empty.length ? `Gemeenten zonder inzending: ${new Intl.ListFormat('nl').format(empty)}.` : '';
   document.getElementById('mapTable').innerHTML = table.map(m => `
-    <tr class="border-b border-slate-100 ${m.name === mapSelected ? 'bg-slate-100 font-semibold' : ''}" style="background-image:linear-gradient(${bar(m)},${bar(m)});background-size:${(share(m) * 100).toFixed(1)}% 100%;background-repeat:no-repeat">
-      <td class="py-1.5 pl-3 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name, event.detail === 0)" class="text-left hover:underline">${m.name}</button></td>
+    <tr class="border-b last:border-b-0 border-slate-100 ${m.name === mapSelected ? 'bg-slate-100 font-semibold' : ''}" style="background-image:linear-gradient(${bar(m)},${bar(m)});background-size:${(share(m) * 100).toFixed(1)}% 100%;background-repeat:no-repeat">
+      <td class="py-1.5 pl-4 pr-2"><button data-name="${m.name}" onclick="selectMunicipality(this.dataset.name, event.detail === 0)" class="text-left hover:underline">${m.name}</button></td>
       <td class="py-1.5 pr-2 text-slate-600 hidden sm:table-cell"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${REGIONS[m.region].tints[2]}"></span>${m.region}</td>
       <td class="py-1.5 pr-3 text-right tabular-nums">${m.count}</td>
-      <td class="py-1.5 pr-3 text-right tabular-nums">${formatCount(m.streams)}</td>
+      <td class="py-1.5 pr-4 text-right tabular-nums">${formatCount(m.streams)}</td>
     </tr>`).join('');
 
   const names = new Set(list.map(m => m.name));
@@ -912,7 +912,7 @@ function renderOverview() {
             </div>
             <h3 class="font-bold leading-tight text-slate-900 mt-1 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
             <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
-            <p class="text-xs text-slate-500 mt-0.5">${a.city} • ${a.region}</p>
+            <p class="text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</p>
           </div>
           <div class="flex gap-x-4">
             ${listenLink(a, 'youtube', 'w-6 h-6')}
@@ -931,8 +931,8 @@ function renderOverview() {
   ];
   document.getElementById('overviewList').innerHTML = sections.map(([title, event, list]) => `
     <section>
-      <div class="mb-3 flex flex-wrap items-baseline gap-x-3 border-b-2 border-red-700 pb-1.5">
-        <h2 class="text-xl font-bold">${title}</h2><span class="text-sm text-slate-600">${weekDay(event.start.slice(0, 10))}</span>
+      <div class="mb-4 flex flex-wrap items-baseline gap-x-3 border-b-2 border-red-700 pb-1.5">
+        <h2 class="text-lg font-bold">${title}</h2><span class="text-xs text-slate-600">${weekDay(event.start.slice(0, 10))}</span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4">${list.map(card).join('')}</div>
     </section>`).join('');
@@ -1030,6 +1030,7 @@ function renderStreamsList(rows, metric, lines) {
   const list = rows.map((r, idx) => ({ r, idx, value: currentValue(r, metric) }))
     .filter(x => x.value !== null).sort((x, y) => y.value - x.value);
   const max = list[0]?.value || 1;
+  document.getElementById('streamsList').classList.toggle('-mx-2', lines); // de lijst lijnt uit met de rest van het blok
   document.getElementById('streamsList').innerHTML = list.map(({ r, idx, value }, place) => {
     const a = r.artist;
     const image = `
@@ -1200,17 +1201,17 @@ async function renderArtist() {
 
   panel.innerHTML = `
     <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
-    <div class="bg-surface/50 rounded-xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-5 sm:gap-6">
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 sm:gap-6">
       <div class="relative shrink-0 w-full max-w-xs sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
         ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
       </div>
       <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
         <div>
-          <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} • Halve finale ${a.semiFinal}</span>
+          <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} · Halve finale ${a.semiFinal}</span>
           ${a.replacedArtist ? '<span class="inline-block text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
           <h2 class="mt-2 text-3xl font-bold tracking-tight">${a.artist}</h2>
           <p class="mt-1 text-lg text-slate-700">${a.title}</p>
-          <p class="mt-1 text-sm text-slate-600">${a.city} • ${a.region}</p>
+          <p class="mt-1 text-sm text-slate-600">${a.city} · ${a.region}</p>
         </div>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
@@ -1219,7 +1220,7 @@ async function renderArtist() {
         </div>
       </div>
     </div>
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="col-span-2 lg:col-span-1">${tile('Positie', `${place ?? '–'} <span class="text-sm align-middle">${moveArrow(moved(a.number), since)}</span>`, `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
       ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
       ${tile('Per dag', row.perDay === null ? '–' : formatCount(row.perDay), row.days === null ? '&nbsp;' : `gemiddeld over ${row.days} ${row.days === 1 ? 'dag' : 'dagen'}`)}
