@@ -117,3 +117,17 @@ header.is-show { background: linear-gradient(180deg, #0b1030, #3b1150 65%, #7a1d
 #stage i { animation-name: rain-header; }
 @keyframes rain-header { 0% { transform: none; opacity: .95; } 100% { transform: translate(var(--drift), 330px) rotate(var(--turn)); opacity: .6; } }
 @keyframes pulse { 50% { opacity: .35; } }
+
+/* Kolomkoppen om op te sorteren. */
+.sort-button { position: relative; font-weight: inherit; white-space: nowrap; border-radius: 4px; }
+.sort-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sort-button:focus-visible { outline: 2px solid rgb(var(--slate-900)); outline-offset: 2px; }
+.sort-button::after { content: "\2195"; margin-left: 2px; font-size: 11px; font-weight: 400; opacity: .55; }
+.sort-button[data-order="down"], .sort-button[data-order="up"] { color: rgb(var(--slate-900)); }
+.sort-button[data-order="down"]::after { content: "\2193"; font-weight: 800; opacity: 1; }
+.sort-button[data-order="up"]::after { content: "\2191"; font-weight: 800; opacity: 1; }
+@media (max-width: 639px) {
+  /* Weinig ruimte: alleen de gekozen kolom krijgt een pijl, de rest een stippellijn. */
+  .sort-button[data-order=""] { text-decoration: underline dotted; text-underline-offset: 3px; }
+  .sort-button[data-order=""]::after { content: none; }
+}
