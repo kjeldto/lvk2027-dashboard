@@ -835,13 +835,14 @@ function toggleChosen(box) {
 
 // Op de pagina van één deelnemer: het nummer van die deelnemer, anders null.
 const ARTIST = Number(document.documentElement.dataset.artist) || null;
-const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', releases: 'kalender', sources: 'bronnen' };
+const HASHES = { standings: 'tussenstand', overview: 'deelnemers', streams: 'tracker', map: 'kaart', releases: 'kalender', sources: 'bronnen', privacy: 'privacy' };
 const artistPage = a => `deelnemer/${a.slug}/`;
 
 function openFromHash() {
   const hash = { '#heatmap': '#kaart', '#releasekalender': '#kalender' }[location.hash] ?? location.hash; // oude namen, voor links die al gedeeld zijn
   const name = Object.keys(HASHES).find(key => `#${HASHES[key]}` === hash);
   if (name) showTab(name);
+  if (name === 'privacy') scrollTo(0, 0); // de link staat onderaan de pagina
 }
 
 // Tabbladen zijn geen losse pagina's; tel een klik erop apart mee in de statistieken.
@@ -879,7 +880,7 @@ const imageUrl = a => a.thumbnail || (youtubeId(a) ? `https://i.ytimg.com/vi/${y
 // Kleine plaatjes in de ranglijst: Spotify heeft ook een versie van 64 pixels, vijftien keer zo licht.
 const smallImageUrl = a => imageUrl(a)?.replace('ab67616d00001e02', 'ab67616d00004851');
 const thumbnail = a => `
-  <div class="relative shrink-0 w-36 max-[379px]:w-28 h-36 rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
+  <div class="relative shrink-0 w-full aspect-square md:w-36 md:h-36 md:rounded-lg overflow-hidden bg-slate-200 flex items-center justify-center text-2xl text-slate-500">
     <span aria-hidden="true">♪</span>
     ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="" loading="lazy" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
     ${a.replacedArtist ? '<span class="absolute left-1.5 top-1.5 text-xs font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">Vervanger</span>' : ''}
@@ -900,27 +901,29 @@ function listenLink(a, source, size) {
 function renderOverview() {
   // Zelfde positie als in de tussenstand van alle 60 op totaal.
   const positions = ranks(artists.map(standing), r => currentValue(r, 'total'));
+  // Op een telefoon twee naast elkaar, met de labels op de hoes; daarboven de hoes rechts van de tekst.
+  const labels = a => `
+    <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 max-md:px-1.5 py-0.5 rounded">#${a.number}</span>
+    <span class="text-xs font-bold bg-surface md:bg-transparent text-slate-900 ring-1 ring-inset ring-slate-300 px-2 max-md:px-1.5 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
+    ${finalBadge(a)}`;
   const card = a => `
-    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col gap-3">
-      <div class="flex items-stretch justify-between gap-3">
-        <div class="min-w-0 min-h-36 flex flex-col justify-between gap-1">
-          <div>
-            <div class="flex flex-wrap gap-1">
-              <span class="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number}</span>
-              <span class="text-xs font-bold text-slate-900 ring-1 ring-inset ring-slate-300 px-2 py-0.5 rounded" title="Positie in de tussenstand van alle 60, op totaal aantal streams">Positie ${positions.get(a.number) ?? '–'}</span>
-              ${finalBadge(a)}
-            </div>
-            <h3 class="font-bold leading-tight text-slate-900 mt-1 line-clamp-2"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
-            <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
-            <p class="text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</p>
-          </div>
-          <div class="flex gap-x-4">
+    <div class="bg-surface/50 rounded-xl max-md:overflow-hidden md:p-4 shadow-sm border border-slate-200 flex flex-col-reverse justify-end md:flex-row md:justify-between md:gap-3">
+      <div class="min-w-0 flex-1 p-2.5 pt-2 md:p-0 md:min-h-36 flex flex-col justify-between gap-1">
+        <div>
+          <div class="hidden md:flex flex-wrap gap-1">${labels(a)}</div>
+          <h3 class="font-bold leading-tight text-slate-900 max-[359px]:text-sm max-[359px]:leading-tight md:mt-1 line-clamp-2 break-words"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a></h3>
+          <p class="text-sm leading-tight text-slate-700 mt-0.5 line-clamp-2">${a.title}</p>
+          <p class="hidden md:block text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</p>
+        </div>
+        <div class="flex items-center justify-between md:justify-start gap-2">
+          <span class="md:hidden min-w-0 text-xs leading-tight text-slate-500">${a.city}</span>
+          <div class="shrink-0 flex gap-x-3 md:gap-x-4">
             ${listenLink(a, 'youtube', 'w-6 h-6')}
             ${listenLink(a, 'spotify', 'w-6 h-6')}
           </div>
         </div>
-        <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}${a.replacedArtist ? ' (Vervanger)' : ''}" class="shrink-0">${thumbnail(a)}</a>
       </div>
+      <a href="${artistPage(a)}" aria-label="Pagina van ${a.artist}${a.replacedArtist ? ' (Vervanger)' : ''}" class="relative shrink-0">${thumbnail(a)}<span class="md:hidden absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1">${labels(a)}</span></a>
     </div>
   `;
   // Zodra de finalisten bekend zijn, staan die bovenaan in een eigen groep.
@@ -934,7 +937,7 @@ function renderOverview() {
       <div class="mb-4 flex flex-wrap items-baseline gap-x-3 border-b-2 border-red-700 pb-1.5">
         <h2 class="text-lg font-bold">${title}</h2><span class="text-xs text-slate-600">${weekDay(event.start.slice(0, 10))}</span>
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-4">${list.map(card).join('')}</div>
+      <div class="grid grid-cols-2 min-[540px]:grid-cols-3 md:grid-cols-2 min-[1150px]:grid-cols-3 gap-2.5 md:gap-4">${list.map(card).join('')}</div>
     </section>`).join('');
 }
 
@@ -1163,7 +1166,28 @@ function drawLines(canvas, rows, dates, pointOn) {
 }
 
 // Wie via een gedeelde link binnenkomt, heeft op deze website geen vorige pagina.
-const cameFromSite = document.referrer.startsWith(`${location.origin}/`) && history.length > 1;
+// Bladeren naar een andere deelnemer vervangt de pagina in de geschiedenis: 'Terug' blijft zo naar het overzicht
+// gaan waar de bezoeker vandaan kwam. Wie rechtstreeks binnenkwam, onthoudt dat ook na het bladeren (direct).
+const BROWSE = 'lvk2027_direct';
+let cameDirect = history.state?.direct === true;
+try {
+  if (sessionStorage.getItem(BROWSE)) cameDirect = true;
+  sessionStorage.removeItem(BROWSE);
+} catch (e) { /* zonder opslag */ }
+if (ARTIST && cameDirect) history.replaceState({ ...history.state, direct: true }, '');
+const cameFromSite = !cameDirect && document.referrer.startsWith(`${location.origin}/`) && history.length > 1;
+function browse(event, link) {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return; // nieuw tabblad: gewone link
+  event.preventDefault();
+  if (!cameFromSite) try { sessionStorage.setItem(BROWSE, '1'); } catch (e) { /* zonder opslag */ }
+  location.replace(link.href);
+}
+// Vorige en volgende op nummer; na de laatste begint het weer bij de eerste.
+function browseLinks(a) {
+  const list = [...artists].sort((x, y) => x.number - y.number), i = list.findIndex(x => x.number === a.number);
+  const link = (other, text, word) => `<a href="${artistPage(other)}" onclick="browse(event, this)" title="${other.artist}" aria-label="${word} deelnemer: ${other.artist}" class="block px-2 py-2 -my-2 last:-mr-2 hover:underline">${text}</a>`;
+  return `<nav aria-label="Bladeren door de deelnemers" class="flex gap-2">${link(list.at(i - 1), '‹ Vorige', 'Vorige')}${link(list[(i + 1) % list.length], 'Volgende ›', 'Volgende')}</nav>`;
+}
 
 // Bij teruggaan dezelfde plek op de pagina en dezelfde gemeente tonen.
 addEventListener('pagehide', () => {
@@ -1228,7 +1252,7 @@ function toggleVideo(open) {
       { transformOrigin: '0 0', transform: 'none' }], { duration: 350, easing: 'ease-out' });
   }
   // Staat de speler niet helemaal in beeld, schuif de pagina er dan naartoe.
-  const nav = document.querySelector('nav').offsetHeight;
+  const nav = document.getElementById('menu').offsetHeight;
   if (to.top < nav || (open && to.bottom > innerHeight)) scrollTo({ top: scrollY + to.top - nav - 8, behavior: calm ? 'auto' : 'smooth' });
 }
 function playVideo() {
@@ -1274,7 +1298,10 @@ async function renderArtist() {
     data.growth === null ? '&nbsp;' : `${data.growth > 0 ? '+' : ''}${formatCount(data.growth)} sinds ${shortDay(data.previous.date)}`);
 
   panel.innerHTML = `
-    <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
+    <div class="flex items-center justify-between gap-4 text-sm font-semibold text-slate-700">
+      <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
+      ${browseLinks(a)}
+    </div>
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 sm:gap-6">
       ${coverBox(a)}
       <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
@@ -1749,7 +1776,10 @@ if (ARTIST) {
   tab.classList.remove('bg-red-700', 'text-white');
   tab.classList.add('text-slate-700', 'hover:bg-slate-100');
 } else {
-  addEventListener('hashchange', openFromHash);
+  addEventListener('hashchange', () => {
+    if (location.hash) openFromHash();
+    else showTab('standings'); // met de terugknop terug naar de beginpagina
+  });
   openFromHash();
 }
 loadData();
