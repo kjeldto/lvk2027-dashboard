@@ -41,8 +41,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=80a6ff89" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=c1d99378" />
+  <script src="assets/app.js?v=07697433" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=70fa91e4" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -99,15 +99,17 @@
 
   <p id="offline" role="status" class="hidden bg-amber-100 text-amber-900 text-center text-sm font-medium px-4 py-1.5">Geen internet. Je ziet de laatst bewaarde stand.</p>
 
-  <nav class="bg-surface border-b border-slate-200 sticky top-0 z-10">
-    <div class="max-w-7xl mx-auto px-4 flex gap-2 overflow-x-auto py-2">
-      <button onclick="showTab('standings'); countTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
-      <button onclick="showTab('overview'); countTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
-      <button onclick="showTab('streams'); countTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Tracker</button>
-      <button onclick="showTab('map'); countTab('map')" id="tab-map" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Kaart</button>
-      <button onclick="showTab('releases'); countTab('releases')" id="tab-releases" class="tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Kalender</button>
+  <nav id="menu" class="bg-surface border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-7xl mx-auto px-2 sm:px-4 flex justify-between sm:justify-start sm:gap-2 overflow-x-auto py-2">
+      <button onclick="showTab('standings'); countTab('standings')" id="tab-standings" class="tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold bg-red-700 text-white">Tussenstand</button>
+      <button onclick="showTab('overview'); countTab('overview')" id="tab-overview" class="tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">Deelnemers</button>
+      <button onclick="showTab('streams'); countTab('streams')" id="tab-streams" class="tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">Tracker</button>
+      <button onclick="showTab('map'); countTab('map')" id="tab-map" class="tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">Kaart</button>
+      <button onclick="showTab('releases'); countTab('releases')" id="tab-releases" class="tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">Kalender</button>
       <!-- Niet zichtbaar voor bezoekers; wel te openen via /#bronnen -->
-      <button onclick="showTab('sources'); countTab('sources')" id="tab-sources" class="hidden tab-btn shrink-0 px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
+      <button onclick="showTab('sources'); countTab('sources')" id="tab-sources" class="hidden tab-btn shrink-0 px-1 min-[360px]:px-1.5 min-[400px]:px-2 sm:px-4 py-2 rounded-lg text-[11px] leading-5 min-[340px]:text-xs min-[340px]:leading-5 min-[375px]:text-[13px] min-[375px]:leading-5 sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">Bronnen</button>
+      <!-- Te openen via de link onderaan de pagina -->
+      <button id="tab-privacy" class="hidden tab-btn">Privacy</button>
     </div>
   </nav>
 
@@ -267,10 +269,25 @@
       </div>
     </section>
 
+    <!-- PRIVACY -->
+    <section id="panel-privacy" class="hidden">
+      <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+        <h2 class="text-lg font-bold">Privacy</h2>
+        <div class="mt-2 max-w-3xl space-y-4 text-sm text-slate-700 [&_h3]:font-semibold [&_h3]:text-slate-900 [&_a]:underline">
+          <p>Je hoeft op LVK Monitor niets in te vullen en geen account te maken. De website plaatst zelf geen cookies en toont geen advertenties. Hieronder lees je welke gegevens er toch worden verwerkt.</p>
+          <div><h3>Bezoekersaantallen</h3><p>Met GoatCounter tellen we hoe vaak pagina's worden bekeken. Daarbij kunnen het soort browser, de schermgrootte, het land of de regio en de website waar je vandaan komt worden vastgelegd. GoatCounter gebruikt hiervoor geen cookies en bewaart je IP-adres niet. Meer lees je in het <a href="https://www.goatcounter.com/privacy" target="_blank" rel="noopener">privacybeleid van GoatCounter</a>.</p></div>
+          <div><h3>Hoesjes, video's en muziek</h3><p>De hoesjes worden geladen bij Spotify en YouTube. Zij ontvangen daardoor je IP-adres. De videospeler van YouTube en de speler van Spotify laden pas als je erop drukt. Vanaf dat moment kunnen zij ook cookies plaatsen en gegevens over je bezoek opslaan. Daarvoor gelden het <a href="https://policies.google.com/privacy?hl=nl" target="_blank" rel="noopener">privacybeleid van Google</a> (YouTube) en het <a href="https://www.spotify.com/nl/legal/privacy-policy/" target="_blank" rel="noopener">privacybeleid van Spotify</a>.</p></div>
+          <div><h3>Hosting</h3><p>De website staat bij GitHub. GitHub legt het IP-adres van bezoekers vast voor de beveiliging. Meer lees je in de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">privacyverklaring van GitHub</a>.</p></div>
+          <div><h3>Op je eigen apparaat</h3><p>Je browser onthoudt je keuze voor de lichte of donkere modus. Ook bewaart hij een kopie van de website, zodat die zonder internet werkt. Deze gegevens blijven op je apparaat. Je verwijdert ze door in je browser de websitegegevens te wissen.</p></div>
+          <p class="text-xs text-slate-600">Laatst bijgewerkt op 26 december 2026.</p>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="max-w-7xl mx-auto px-4 pb-8 text-xs text-slate-600">
-    <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram.</p>
+    <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram. <a href="./#privacy" class="underline hover:no-underline">Privacy</a></p>
   </footer>
 
   <dialog id="installDialog" aria-labelledby="installTitle" onclick="if (event.target === this) this.close()" class="w-80 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
