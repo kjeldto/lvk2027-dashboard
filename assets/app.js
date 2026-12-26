@@ -1176,16 +1176,19 @@ addEventListener('pageshow', e => {
 
 let artistChart = null;
 // De spelers van YouTube en Spotify laden pas na een klik; tot die tijd gaat er niets naar hun speler.
-const videoBox = a => !youtubeId(a) ? '' : `
-      <div id="video" class="relative shrink-0 h-[200px] min-[440px]:h-auto min-[440px]:aspect-video w-full lg:w-[356px] xl:w-[398px] lg:self-start rounded-xl overflow-hidden bg-slate-900">
-        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af. Speelt af via YouTube, dat gegevens over je bezoek kan opslaan" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-xl overflow-hidden">
-          <img src="https://i.ytimg.com/vi/${youtubeId(a)}/maxresdefault.jpg" alt="" loading="lazy" onload="if (this.naturalWidth < 200) this.src = this.src.replace('maxres', 'hq')" onerror="this.onerror = null; this.src = this.src.replace('maxres', 'hq')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+// De video zit achter de hoes: een klik klapt die uit tot een speler over de hele breedte van het blok.
+const coverBox = a => {
+  const image = imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover ${youtubeId(a) ? 'transition-transform duration-300 group-hover:scale-105' : ''}" />` : '';
+  return `
+      <div id="cover" class="relative shrink-0 self-start w-full max-w-[420px] sm:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
+        ${!youtubeId(a) ? image : `<button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af" class="group absolute inset-0 w-full h-full rounded-xl overflow-hidden focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400">
+          ${image}
           <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-content-center w-16 h-16 rounded-full bg-red-700 shadow-lg group-hover:bg-red-800">
             <svg viewBox="0 0 24 24" class="w-8 h-8 translate-x-0.5" fill="#ffffff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
           </span>
-          <span class="absolute inset-x-0 bottom-0 px-3 py-1.5 text-xs text-left" style="background: rgb(0 0 0 / .75); color: #fff">Speelt af via YouTube, dat gegevens over je bezoek kan opslaan</span>
-        </button>
+        </button>`}
       </div>`;
+};
 
 const spotifyId = a => /\/track\/(\w{22})/.exec(a.spotifyUrl || '')?.[1];
 // Even hoog als de compacte speler van Spotify (152 pixels), zodat er na de klik niets verspringt.
@@ -1208,18 +1211,41 @@ function openPlayer(box, src, title) {
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.className = 'absolute inset-0 w-full h-full border-0';
-  document.getElementById(box).replaceChildren(frame);
-  frame.focus();
+  document.getElementById(box).append(frame);
+  frame.focus({ preventScroll: true });
 }
 const thisArtist = () => artists.find(x => x.number === ARTIST);
+// Laat de hoes vloeiend van de oude naar de nieuwe plek en maat groeien of krimpen.
+function toggleVideo(open) {
+  const cover = document.getElementById('cover'), from = cover.getBoundingClientRect();
+  cover.parentElement.classList.toggle('video-open', open);
+  cover.querySelector('button').hidden = open;
+  document.getElementById('videoHint').hidden = open;
+  document.getElementById('closeVideo').hidden = !open;
+  const to = cover.getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!calm) {
+    cover.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+      { transformOrigin: '0 0', transform: 'none' }], { duration: 350, easing: 'ease-out' });
+  }
+  // Staat de speler niet helemaal in beeld, schuif de pagina er dan naartoe.
+  const nav = document.querySelector('nav').offsetHeight;
+  if (to.top < nav || (open && to.bottom > innerHeight)) scrollTo({ top: scrollY + to.top - nav - 8, behavior: calm ? 'auto' : 'smooth' });
+}
 function playVideo() {
   const a = thisArtist();
-  openPlayer('video', `https://www.youtube-nocookie.com/embed/${youtubeId(a)}?autoplay=1&playsinline=1&rel=0&hl=nl`, `Video: ${a.artist} – ${a.title}`);
+  toggleVideo(true);
+  openPlayer('cover', `https://www.youtube-nocookie.com/embed/${youtubeId(a)}?autoplay=1&playsinline=1&rel=0&hl=nl`, `Video: ${a.artist} – ${a.title}`);
+}
+function closeVideo() {
+  document.querySelector('#cover iframe').remove();
+  toggleVideo(false);
+  document.querySelector('#cover button').focus({ preventScroll: true });
 }
 function openSpotify() {
   const a = thisArtist(), box = document.getElementById('spotify');
   // De speler heeft zelf een gekleurde achtergrond; de rand van het blok zou er 2 pixels vanaf snoepen.
   box.classList.remove('border', 'bg-surface/50');
+  box.replaceChildren();
   openPlayer('spotify', `https://open.spotify.com/embed/track/${spotifyId(a)}`, `Spotify: ${a.artist} – ${a.title}`);
 }
 
@@ -1249,10 +1275,8 @@ async function renderArtist() {
 
   panel.innerHTML = `
     <a href="./#deelnemers" ${cameFromSite ? 'onclick="history.back(); return false"' : ''} class="block w-fit text-sm font-semibold text-slate-700 hover:underline">← ${cameFromSite ? 'Terug' : 'Alle deelnemers'}</a>
-    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap gap-4 sm:gap-6 lg:gap-4 xl:gap-6">
-      <div class="relative shrink-0 self-start w-full max-w-[420px] sm:w-56 lg:w-[200px] xl:w-56 aspect-square rounded-xl overflow-hidden bg-slate-200">
-        ${imageUrl(a) ? `<img src="${imageUrl(a)}" alt="Hoesje van ${a.title}" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover" />` : ''}
-      </div>
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 sm:gap-6">
+      ${coverBox(a)}
       <div class="min-w-0 flex-1 flex flex-col justify-between gap-5">
         <div>
           <span class="inline-block text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">#${a.number} · Halve finale ${a.semiFinal}</span>
@@ -1260,14 +1284,15 @@ async function renderArtist() {
           <h2 class="mt-2 text-3xl font-bold tracking-tight">${a.artist}</h2>
           <p class="mt-1 text-lg text-slate-700">${a.title}</p>
           <p class="mt-1 text-sm text-slate-600">${a.city} · ${a.region}</p>
+          ${youtubeId(a) ? '<p id="videoHint" class="mt-3 text-xs text-slate-600">Druk op de hoes voor de video. YouTube kan dan gegevens over je bezoek opslaan.</p>' : ''}
         </div>
         <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
           <button type="button" onclick="share()" class="rounded-lg bg-red-700 text-white text-sm font-semibold px-4 py-2 hover:bg-red-800">Deel deze stand</button>
           ${listenLink(a, 'youtube', 'w-7 h-7')}
           ${listenLink(a, 'spotify', 'w-7 h-7')}
+          ${youtubeId(a) ? '<button type="button" id="closeVideo" hidden onclick="closeVideo()" class="rounded-lg border border-slate-300 text-sm font-semibold px-4 py-2 hover:bg-slate-100">Sluit video</button>' : ''}
         </div>
       </div>
-      ${videoBox(a)}
     </div>
     ${spotifyBox(a)}
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
