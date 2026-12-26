@@ -65,6 +65,8 @@
 }
 
 /* Tot de cijfers er zijn: niets half opgebouwd tonen en niets laten verspringen. */
+/* Altijd ruimte voor de schuifbalk, zodat korte en lange pagina's even breed zijn en niets verspringt. */
+html { overflow-y: scroll; }
 .loading main { min-height: 100vh; }
 .loading main > section { visibility: hidden; }
 .loading main::before { content: "Cijfers laden…"; position: absolute; font-size: .875rem; color: rgb(var(--slate-600)); }

@@ -41,7 +41,7 @@
     document.documentElement.classList.add('loading');
   </script>
   <script src="assets/app.js?v=48ffbd4a" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=2d31b86a" />
+  <link rel="stylesheet" href="assets/style.css?v=ccedb754" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -175,7 +175,7 @@
         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div>
             <h2 id="streamsTitle" class="text-lg font-bold">Verloop per dag</h2>
-            <p id="streamsHint" class="mt-0.5 text-xs text-slate-600"></p>
+            <p id="streamsHint" class="mt-0.5 text-xs text-slate-600">Wijs een nummer aan of tik erop om de lijn uit te lichten.</p>
           </div>
           <div class="w-full sm:w-auto sm:shrink-0 flex flex-wrap gap-2">
             <div role="group" aria-label="Streams van" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
@@ -190,7 +190,7 @@
           </div>
         </div>
         <div id="chartPicker" class="hidden max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-1 text-sm"></div>
-        <div id="streamsLayout" class="grid grid-cols-1 gap-x-8 gap-y-4">
+        <div id="streamsLayout" class="sm:min-h-[480px] content-start grid grid-cols-1 gap-x-8 gap-y-4">
           <div id="chartBox" class="hidden relative min-w-0 h-80 sm:h-[480px] lg:col-span-2"><canvas id="streamsChart" role="img" aria-label="Lijngrafiek van de streams per dag"></canvas></div>
           <ol id="streamsList" class="min-w-0"></ol>
         </div>
@@ -210,7 +210,7 @@
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="numbers" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Cijfers</span></label>
               </div>
             </div>
-            <div class="flex items-center gap-2 text-xs text-slate-600 mb-2">
+            <div class="flex items-center gap-2 min-h-4 text-xs text-slate-600 mb-2">
               <span id="mapMin"></span><span id="mapScale" class="inline-block h-3 w-24 rounded-sm"></span><span id="mapMax"></span>
             </div>
             <div id="mapZoom" class="hidden flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-sm">
