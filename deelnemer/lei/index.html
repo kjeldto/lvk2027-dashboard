@@ -41,8 +41,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=3ff935f1" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=f92de6b0" />
+  <script src="assets/app.js?v=48ffbd4a" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=2d31b86a" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -56,7 +56,7 @@
         <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
         <p class="text-xs min-[385px]:text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
       </div>
-      <div class="ml-auto lg:ml-0 lg:order-last flex">
+      <div class="ml-auto lg:ml-0 lg:order-last flex -mr-1.5 sm:-mr-2.5">
         <button id="installButton" type="button" onclick="installApp()" aria-label="Als app installeren" title="Als app installeren" class="hidden w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 6.5v8M8.8 11.5L12 14.7l3.2-3.2M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5zM11 18.3h2" />
@@ -111,7 +111,7 @@
     </div>
   </nav>
 
-  <main class="relative min-h-screen max-w-7xl mx-auto px-4 py-6">
+  <main class="relative max-w-7xl mx-auto px-4 py-6">
     <noscript>Zet JavaScript aan om de tussenstand te zien.</noscript>
     <!-- STANDINGS -->
     <section id="panel-standings" class="space-y-4">
@@ -135,7 +135,7 @@
         <table class="w-full text-sm">
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
-              <th scope="col" class="py-2 pl-3 pr-2 w-14"><button type="button" data-sort="position" onclick="sortStandings('position')" class="sort-button ">Positie</button></th>
+              <th scope="col" class="py-2 pl-4 pr-2 w-14"><button type="button" data-sort="position" onclick="sortStandings('position')" class="sort-button ">Positie</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3"><button type="button" data-sort="artist" onclick="sortStandings('artist')" class="sort-button ">Artiest</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 hidden sm:table-cell" title="Plaats in de finale van het LVK 2026"><button type="button" data-sort="final2026" onclick="sortStandings('final2026')" class="sort-button ">F2026</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 hidden lg:table-cell"><button type="button" data-sort="city" onclick="sortStandings('city')" class="sort-button ">Plaats van inzending</button></th>
@@ -143,11 +143,11 @@
               <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="youtube" onclick="sortStandings('youtube')" class="sort-button ">YouTube</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="spotify" onclick="sortStandings('spotify')" class="sort-button ">Spotify</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 text-right hidden sm:table-cell"><button type="button" data-sort="perDay" onclick="sortStandings('perDay')" class="sort-button ">Per dag</button></th>
-              <th scope="col" class="py-2 pr-2 lg:pr-3 text-right"><button type="button" data-sort="total" onclick="sortStandings('total')" class="sort-button ">Totaal</button></th>
+              <th scope="col" class="py-2 pr-4 text-right"><button type="button" data-sort="total" onclick="sortStandings('total')" class="sort-button ">Totaal</button></th>
             </tr>
             <!-- Kolommen die op een smal scherm niet passen, zijn hier wel te kiezen om op te sorteren. -->
             <tr class="lg:hidden">
-              <td colspan="9" class="px-3 pb-2">
+              <td colspan="9" class="px-4 pb-2">
                 <div role="group" aria-label="Sorteren op" class="flex flex-wrap gap-x-2.5 min-[380px]:gap-x-3.5 gap-y-1 text-xs font-semibold">
                   <button type="button" data-sort="youtube" onclick="sortStandings('youtube')" class="sort-button sm:hidden">YouTube</button>
                   <button type="button" data-sort="spotify" onclick="sortStandings('spotify')" class="sort-button sm:hidden">Spotify</button>
@@ -173,18 +173,18 @@
     <!-- STREAMS -->
     <section id="panel-streams" class="hidden space-y-4">
       <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div>
             <h2 id="streamsTitle" class="text-lg font-bold">Verloop per dag</h2>
-            <p id="streamsHint" class="text-sm text-slate-600"></p>
+            <p id="streamsHint" class="mt-0.5 text-xs text-slate-600"></p>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="w-full sm:w-auto sm:shrink-0 flex flex-wrap gap-2">
             <div role="group" aria-label="Streams van" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
-              <button type="button" data-metric="total" aria-pressed="true" onclick="pickMetric('total')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Totaal</button>
-              <button type="button" data-metric="youtube" aria-pressed="false" onclick="pickMetric('youtube')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">YouTube</button>
-              <button type="button" data-metric="spotify" aria-pressed="false" onclick="pickMetric('spotify')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Spotify</button>
+              <button type="button" data-metric="total" aria-pressed="true" onclick="pickMetric('total')" class="px-2.5 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Totaal</button>
+              <button type="button" data-metric="youtube" aria-pressed="false" onclick="pickMetric('youtube')" class="px-2.5 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">YouTube</button>
+              <button type="button" data-metric="spotify" aria-pressed="false" onclick="pickMetric('spotify')" class="px-2.5 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Spotify</button>
             </div>
-            <select id="presetSelect" aria-label="Deelnemers in de grafiek" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-3 py-1.5 text-sm">
+            <select id="presetSelect" aria-label="Deelnemers in de grafiek" onchange="renderStreamsChart()" class="bg-surface border border-slate-300 rounded-lg px-2 sm:px-3 py-2 text-sm flex-1 min-w-24 sm:flex-none">
               <option value="top">Top 10</option>
               <option value="own">Zelf kiezen</option>
             </select>
@@ -204,8 +204,8 @@
       <div class="grid lg:grid-cols-2 gap-4 items-start">
         <div>
           <div class="bg-surface/50 p-4 rounded-xl shadow-sm border border-slate-200">
-            <h2 class="text-lg font-bold">Kaart per gemeente</h2>
-            <div class="flex flex-wrap gap-2 mt-2 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h2 class="text-lg font-bold">Kaart per gemeente</h2>
               <div role="radiogroup" aria-label="Tekst op de kaart" class="flex rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="places" onchange="renderMap()" class="peer sr-only" checked /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Plaatsnamen</span></label>
                 <label class="cursor-pointer"><input type="radio" name="mapText" value="numbers" onchange="renderMap()" class="peer sr-only" /><span class="block px-3 py-1.5 rounded-md text-slate-700 peer-checked:bg-red-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-slate-500">Cijfers</span></label>
@@ -229,12 +229,12 @@
           <div class="bg-surface/50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <table class="w-full text-sm">
               <thead class="border-b border-slate-200 text-slate-600 text-left">
-                <tr><th class="py-2 pl-3 pr-2">Gemeente</th><th class="py-2 pr-2 hidden sm:table-cell">Regio</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-3 text-right">Streams</th></tr>
+                <tr><th class="py-2 pl-4 pr-2">Gemeente</th><th class="py-2 pr-2 hidden sm:table-cell">Regio</th><th class="py-2 pr-3 text-right">Deelnemers</th><th class="py-2 pr-4 text-right">Streams</th></tr>
               </thead>
               <tbody id="mapTable"></tbody>
             </table>
           </div>
-          <p id="mapEmpty" class="text-xs text-slate-600 px-1"></p>
+          <p id="mapEmpty" class="text-xs text-slate-600 px-4"></p>
           <p id="mapUnplaced" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
         </div>
       </div>
