@@ -40,7 +40,7 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=962ddf19" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <script src="assets/app.js?v=eceb21da" defer onerror="document.documentElement.classList.remove('loading')"></script>
   <link rel="stylesheet" href="assets/style.css?v=f92de6b0" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
@@ -243,7 +243,6 @@
     <!-- RELEASEKALENDER -->
     <section id="panel-releases" data-covers="1947d87c" class="hidden space-y-4">
       <h2 class="sr-only">Kalender</h2>
-      <!-- Verborgen; zie releaseWord in app.js. -->
       <div id="releaseShow" class="release-sky isolate scroll-mt-16 hidden relative overflow-hidden rounded-xl shadow-sm text-white">
         <button type="button" onclick="replayReleases()" class="absolute right-3 top-3 z-10 rounded-lg bg-white/15 hover:bg-white/25 px-3 py-2 text-sm font-semibold motion-reduce:hidden">Opnieuw</button>
         <div id="releaseScroll" class="overflow-x-auto overflow-y-hidden"><div id="releaseSky" class="relative"></div></div>

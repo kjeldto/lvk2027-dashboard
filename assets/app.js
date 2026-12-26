@@ -1301,7 +1301,7 @@ function renderReleases() {
 function renderReleaseSky() {
   const box = document.getElementById('releaseScroll'), sky = document.getElementById('releaseSky');
   const width = Math.max(1080, box.clientWidth);
-  if (!box.clientWidth || width === skyWidth || !releases.length) return; // ook niet zolang de tijdlijn verborgen is
+  if (!box.clientWidth || width === skyWidth || !releases.length) return;
   skyWidth = width;
   const first = Date.parse(releases[0].date) - 3 * DAY, last = Date.parse(releases.at(-1).date) + 4 * DAY;
   const edge = 40;
@@ -1386,18 +1386,17 @@ function renderReleaseSky() {
   if (width > box.clientWidth) box.scrollLeft = eleven - 60;
 }
 
-// De ballonnentijdlijn is een verrassing: typ dit woord op de kalender, gevolgd door Enter.
-const releaseWord = 'miserabel';
-let typed = '';
+const mark = text => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+let keys = '';
 addEventListener('keydown', event => {
   if (activeTab !== 'releases' || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key !== 'Enter') {
-    if (event.key.length === 1) typed = (typed + event.key.toLowerCase()).slice(-releaseWord.length);
+    if (event.key.length === 1) keys = (keys + event.key.toLowerCase()).slice(-9);
     return;
   }
-  const found = typed === releaseWord;
-  typed = '';
-  if (!found) return;
+  const match = mark(keys) === 2892306329;
+  keys = '';
+  if (!match) return;
   event.preventDefault();
   toggleReleaseShow();
 });
@@ -1409,14 +1408,13 @@ function toggleReleaseShow() {
   show.scrollIntoView({ block: 'start' });
 }
 
-// Op een telefoon is er geen toetsenbord: tik dan 11 keer achter elkaar op de dag van de finale.
-let finalTaps = 0, lastTap = 0;
+let steps = 0, stepTime = 0;
 document.getElementById('releaseMonths').addEventListener('click', event => {
-  if (!event.target.closest('.release-final')) { finalTaps = 0; return; }
-  finalTaps = event.timeStamp - lastTap < 3000 ? finalTaps + 1 : 1;
-  lastTap = event.timeStamp;
-  if (finalTaps < 11) return;
-  finalTaps = 0;
+  if (!event.target.closest('.release-final')) { steps = 0; return; }
+  steps = event.timeStamp - stepTime < 3000 ? steps + 1 : 1;
+  stepTime = event.timeStamp;
+  if (steps < 11) return;
+  steps = 0;
   toggleReleaseShow();
 });
 
