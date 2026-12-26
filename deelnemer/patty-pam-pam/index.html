@@ -42,7 +42,7 @@
     document.documentElement.classList.add('loading');
   </script>
   <script src="assets/app.js?v=48ffbd4a" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=ccedb754" />
+  <link rel="stylesheet" href="assets/style.css?v=6d9e4369" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -123,9 +123,10 @@
           </div>
           <div class="sm:shrink-0">
             <div role="group" aria-label="Kies een halve finale" data-group="standings" class="flex w-fit rounded-lg border border-slate-300 bg-surface p-0.5 text-sm font-semibold">
-              <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('standings', '1')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
-              <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('standings', '2')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
-              <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('standings', '3')" class="px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
+              <button type="button" data-value="all" aria-pressed="true" title="Alle halvefinalisten" onclick="pickGroup('standings', 'all')" class="px-1.5 min-[360px]:px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">Totaal</button>
+              <button type="button" data-value="1" aria-pressed="false" aria-label="HF1: halve finale 1" title="Halve finale 1; nog een keer kiezen toont alles" onclick="pickGroup('standings', '1')" class="px-1.5 min-[360px]:px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF1</button>
+              <button type="button" data-value="2" aria-pressed="false" aria-label="HF2: halve finale 2" title="Halve finale 2; nog een keer kiezen toont alles" onclick="pickGroup('standings', '2')" class="px-1.5 min-[360px]:px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF2</button>
+              <button type="button" data-value="3" aria-pressed="false" aria-label="HF3: halve finale 3" title="Halve finale 3; nog een keer kiezen toont alles" onclick="pickGroup('standings', '3')" class="px-1.5 min-[360px]:px-3 sm:px-4 py-1.5 rounded-md text-slate-700 aria-pressed:bg-red-700 aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-slate-500">HF3</button>
             </div>
           </div>
         </div>
