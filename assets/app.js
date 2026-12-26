@@ -1195,7 +1195,6 @@ const spotifyBox = a => !spotifyId(a) ? '' : `
         <span class="shrink-0 ${SOURCES.spotify.color}"><svg viewBox="0 0 24 24" class="block w-16 h-16" aria-hidden="true">${SOURCES.spotify.icon}</svg></span>
         <span class="min-w-0">
           <span class="block text-lg font-bold">Luister via Spotify</span>
-          <span class="block text-sm text-slate-700">Open de speler. Zonder in te loggen hoor je meestal een fragment.</span>
           <span class="block mt-1 text-xs text-slate-600">Spotify kan gegevens over je bezoek opslaan.</span>
         </span>
       </button>
