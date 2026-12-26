@@ -1362,7 +1362,8 @@ function renderReleaseMonths() {
       const now = d === today();
       const ring = now ? 'is-today' : d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
       const current = now ? 'aria-current="date"' : '';
-      if (event) return `<div ${place} ${current} title="${event.name}" class="${ring} aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs sm:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
+      if (event) return `<div ${place} ${current} title="${event.name}" class="${ring} aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs lg:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
+      if (d === FINALISTS_DAY) return `<button type="button" ${place} ${current} onclick="showDay('${d}')" aria-label="${i + 1}, Top 20: bekendmaking van de 20 finalisten" title="Bekendmaking van de 20 finalisten" class="${ring} medal-gold relative aspect-square rounded-lg p-0 text-left hover:scale-110 focus-visible:z-10 transition-transform"><span class="absolute left-1 top-0.5 lg:top-1 text-xs font-bold">${i + 1}</span><span class="absolute inset-x-0 bottom-0.5 lg:bottom-2 text-center text-[10px] min-[360px]:text-xs lg:text-sm font-extrabold leading-none min-[360px]:leading-none lg:leading-none">Top <br class="lg:hidden" />20</span></button>`;
       if (!list.length) return `<div ${place} ${current} class="aspect-square rounded-lg p-1 text-xs ${now ? 'bg-slate-900 text-surface font-bold flex flex-col justify-between' : 'text-slate-600 bg-slate-100/60'} ${ring}">${i + 1}${now ? '<span class="hidden sm:block text-center pb-1">Vandaag</span><span class="sr-only sm:hidden">Vandaag</span>' : ''}</div>`;
       const shown = list.slice(0, 4);
       return `<button type="button" ${place} ${current} onclick="showDay('${d}')" aria-label="${weekDay(d)}: ${list.map(r => r.artist.artist).join(', ')}" class="relative aspect-square rounded-lg overflow-hidden shadow hover:scale-110 hover:z-10 focus-visible:z-10 transition-transform ${ring}">
@@ -1373,17 +1374,23 @@ function renderReleaseMonths() {
     }).join('');
     return `
       <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
-        <div class="flex items-baseline justify-between"><h3 class="text-lg font-bold first-letter:uppercase">${new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start)}</h3><span class="text-xs text-slate-600">${inMonth ? `${inMonth} ${inMonth === 1 ? 'release' : 'releases'}` : m === EVENTS[0].start.slice(0, 7) ? 'Halve finales en finale' : ''}</span></div>
+        <div class="flex items-baseline justify-between"><h3 class="text-lg font-bold first-letter:uppercase">${new Intl.DateTimeFormat('nl-NL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(start)}</h3><span class="text-xs text-slate-600">${inMonth ? `${inMonth} ${inMonth === 1 ? 'release' : 'releases'}` : m === EVENTS[0].start.slice(0, 7) ? 'Halve finales, finalisten en finale' : ''}</span></div>
         <div class="mt-3 grid grid-cols-7 gap-1 sm:gap-1.5">${['ma', 'di', 'wo', 'do', 'vr', 'za', 'zo'].map(w => `<div class="text-center text-xs text-slate-600">${w}</div>`).join('')}${cells}</div>
       </div>`;
   }).join('');
 }
 
+// Bekendmaking en loting van de 20 finalisten (bron: tijdpad op stichtinglvk.nl).
+const FINALISTS_DAY = '2027-01-24';
+
 function showDay(date) {
   const dialog = document.getElementById('dayDialog');
+  const news = date !== FINALISTS_DAY ? '' : `
+      <p class="mt-3 font-semibold">Bekendmaking van de 20 finalisten</p>
+      <p class="mt-1 text-sm text-slate-600">Met de loting, via L1 radio tussen 11.00 en 15.00 uur.</p>`;
   dialog.innerHTML = `
     <div class="p-4">
-      <h2 id="dayTitle" class="text-lg font-bold first-letter:uppercase">${weekDay(date)}</h2>
+      <h2 id="dayTitle" class="text-lg font-bold first-letter:uppercase">${weekDay(date)}</h2>${news}
       <ul class="mt-3 space-y-1">${releases.filter(r => r.date === date).map(({ artist: a, total }) => `
         <li><a href="${artistPage(a)}" class="flex items-center gap-3 rounded-lg p-1.5 hover:bg-slate-100">
           <span class="shrink-0 w-14 h-14 rounded-lg" style="${coverStyle(a)}"></span>
