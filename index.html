@@ -40,8 +40,8 @@
     const earlyData = ['artists', 'snapshots', 'updated'].map(loadJson);
     document.documentElement.classList.add('loading');
   </script>
-  <script src="assets/app.js?v=48ffbd4a" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=6d9e4369" />
+  <script src="assets/app.js?v=14ce2517" defer onerror="document.documentElement.classList.remove('loading')"></script>
+  <link rel="stylesheet" href="assets/style.css?v=fa6991f5" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -132,10 +132,10 @@
         <p id="standingsNote" class="hidden text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3"></p>
       </div>
       <div class="bg-surface/50 rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <table class="w-full text-sm">
+        <table class="standings w-full text-sm">
           <thead class="border-b border-slate-200 text-slate-600 text-left">
             <tr>
-              <th scope="col" class="py-2 pl-4 pr-2 w-14"><button type="button" data-sort="position" onclick="sortStandings('position')" class="sort-button ">Positie</button></th>
+              <th scope="col" class="py-2 pl-4 pr-2"><button type="button" data-sort="position" onclick="sortStandings('position')" class="sort-button ">Positie</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3"><button type="button" data-sort="artist" onclick="sortStandings('artist')" class="sort-button ">Artiest</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 hidden sm:table-cell" title="Plaats in de finale van het LVK 2026"><button type="button" data-sort="final2026" onclick="sortStandings('final2026')" class="sort-button ">F2026</button></th>
               <th scope="col" class="py-2 pr-2 lg:pr-3 hidden lg:table-cell"><button type="button" data-sort="city" onclick="sortStandings('city')" class="sort-button ">Plaats van inzending</button></th>
@@ -147,7 +147,7 @@
             </tr>
             <!-- Kolommen die op een smal scherm niet passen, zijn hier wel te kiezen om op te sorteren. -->
             <tr class="lg:hidden">
-              <td colspan="9" class="px-4 pb-2">
+              <td colspan="3" class="px-4 pb-2">
                 <div role="group" aria-label="Sorteren op" class="flex flex-wrap gap-x-2.5 min-[380px]:gap-x-3.5 gap-y-1 text-xs font-semibold">
                   <button type="button" data-sort="youtube" onclick="sortStandings('youtube')" class="sort-button sm:hidden">YouTube</button>
                   <button type="button" data-sort="spotify" onclick="sortStandings('spotify')" class="sort-button sm:hidden">Spotify</button>
