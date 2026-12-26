@@ -142,3 +142,11 @@ header.is-show { background: linear-gradient(180deg, #0b1030, #3b1150 65%, #7a1d
 @media (min-width: 768px) { .standings th:nth-child(1) { width: 82px; } .standings th:nth-child(3) { width: 72px; } .standings th:nth-child(6) { width: 88px; } .standings th:nth-child(7) { width: 80px; } .standings th:nth-child(8) { width: 84px; } .standings th:nth-child(9) { width: 86px; } }
 @media (min-width: 1024px) { .standings th:nth-child(1) { width: 82px; } .standings th:nth-child(3) { width: 69px; } .standings th:nth-child(4) { width: 166px; } .standings th:nth-child(5) { width: 163px; } .standings th:nth-child(6) { width: 84px; } .standings th:nth-child(7) { width: 75px; } .standings th:nth-child(8) { width: 78px; } .standings th:nth-child(9) { width: 76px; } }
 @media (min-width: 1280px) { .standings th:nth-child(1) { width: 82px; } .standings th:nth-child(3) { width: 82px; } .standings th:nth-child(4) { width: 197px; } .standings th:nth-child(5) { width: 193px; } .standings th:nth-child(6) { width: 100px; } .standings th:nth-child(7) { width: 90px; } .standings th:nth-child(8) { width: 92px; } .standings th:nth-child(9) { width: 92px; } }
+
+/* Deelnemerspagina: de hoes, uitgeklapt tot videospeler over de volle breedte van het blok. */
+.flex.video-open { flex-direction: column; }
+.video-open #cover {
+  width: calc(100% + 2rem); max-width: none; margin: -1rem -1rem 0; border-radius: 0.7rem 0.7rem 0 0; background: #000;
+  aspect-ratio: 16 / 9; min-height: 200px; max-height: calc(100vh - 80px);
+}
+#cover button[hidden] { display: none; }
