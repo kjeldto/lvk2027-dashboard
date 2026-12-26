@@ -1175,6 +1175,33 @@ addEventListener('pageshow', e => {
 });
 
 let artistChart = null;
+// De speler van YouTube laadt pas na een klik; tot die tijd staat er alleen een plaatje.
+const videoCard = a => !youtubeId(a) ? '' : `
+    <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
+      <h3 class="text-lg font-bold">Video</h3>
+      <div id="video" class="relative mt-3 h-[200px] min-[440px]:h-auto min-[440px]:aspect-video w-full rounded-lg overflow-hidden bg-slate-900">
+        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-lg overflow-hidden">
+          <img src="https://i.ytimg.com/vi/${youtubeId(a)}/maxresdefault.jpg" alt="" loading="lazy" onload="if (this.naturalWidth < 200) this.src = this.src.replace('maxres', 'hq')" onerror="this.onerror = null; this.src = this.src.replace('maxres', 'hq')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-content-center w-16 h-16 rounded-full bg-red-700 shadow-lg group-hover:bg-red-800">
+            <svg viewBox="0 0 24 24" class="w-8 h-8 translate-x-0.5" fill="#ffffff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
+          </span>
+        </button>
+      </div>
+      <p class="mt-3 text-xs text-slate-600">De video speelt af via YouTube. YouTube kan dan gegevens over je bezoek opslaan.</p>
+    </div>`;
+
+function playVideo() {
+  const a = artists.find(x => x.number === ARTIST), frame = document.createElement('iframe');
+  frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId(a)}?autoplay=1&playsinline=1&rel=0&hl=nl`;
+  frame.title = `Video: ${a.artist} – ${a.title}`;
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  frame.allowFullscreen = true;
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.className = 'absolute inset-0 w-full h-full border-0';
+  document.getElementById('video').replaceChildren(frame);
+  frame.focus();
+}
+
 async function renderArtist() {
   const rows = artists.map(standing);
   const row = rows.find(r => r.artist.number === ARTIST);
@@ -1227,6 +1254,9 @@ async function renderArtist() {
       ${source('YouTube', row.youtube)}
       ${source('Spotify', row.spotify)}
     </div>
+    <div class="grid ${youtubeId(a) ? 'lg:grid-cols-2' : ''} gap-4 items-start">
+    ${videoCard(a)}
+    <div class="space-y-4 min-w-0">
     ${a.lyricist || a.composer ? `
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
       <h3 class="text-lg font-bold">Credits</h3>
@@ -1237,18 +1267,22 @@ async function renderArtist() {
       <p class="mt-3 text-xs text-slate-600">Bron: Stichting LVK</p>
     </div>` : ''}
     ${lastYear(a)}
+    </div>
+    </div>
     <div class="bg-surface/50 rounded-xl p-4 shadow-sm border border-slate-200">
       <h3 class="text-lg font-bold">Verloop van het totaal</h3>
       ${dates.length > 1 ? '<div class="relative h-72 mt-3"><canvas id="artistChart" role="img" aria-label="Lijngrafiek van het totaal aantal streams per dag"></canvas></div>'
         : '<p class="mt-1 text-sm text-slate-600">Zodra er van meer dagen cijfers zijn, verschijnt hier de grafiek.</p>'}
     </div>`;
+  if (dates.length > 1) await drawArtistChart(row, dates);
+}
+
+let redrawArtistChart = () => {};
+async function drawArtistChart(row, dates) {
+  redrawArtistChart = () => drawArtistChart(row, dates);
+  try { await loadChartCode(); } catch (e) { return; }
   if (artistChart) artistChart.destroy();
-  artistChart = null;
-  if (dates.length > 1) {
-    try { await loadChartCode(); } catch (e) { return; }
-    if (artistChart) artistChart.destroy();
-    artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
-  }
+  artistChart = drawLines('artistChart', [row], dates, (r, d) => pointFor(r, 'total', d));
 }
 
 // ---- Deelname aan het LVK 2026 (bron: scorelijsten van de Stichting LVK) ----
@@ -1650,7 +1684,7 @@ function showTheme() {
   // Kaart en grafiek hebben eigen kleuren en worden opnieuw getekend.
   if (mapData && activeTab === 'map') renderMap();
   if (streamsChart) renderStreamsChart();
-  if (ARTIST && artists.length) renderArtist();
+  redrawArtistChart(); // alleen de grafiek, zodat een video gewoon doorspeelt
 }
 
 function toggleTheme() {
