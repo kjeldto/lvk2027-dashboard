@@ -1175,10 +1175,10 @@ addEventListener('pageshow', e => {
 });
 
 let artistChart = null;
-// De speler van YouTube laadt pas na een klik; tot die tijd staat er alleen een plaatje.
+// De spelers van YouTube en Spotify laden pas na een klik; tot die tijd gaat er niets naar hun speler.
 const videoBox = a => !youtubeId(a) ? '' : `
       <div id="video" class="relative shrink-0 h-[200px] min-[440px]:h-auto min-[440px]:aspect-video w-full lg:w-[356px] xl:w-[398px] lg:self-start rounded-xl overflow-hidden bg-slate-900">
-        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-xl overflow-hidden">
+        <button type="button" onclick="playVideo()" aria-label="Speel de video van ${a.artist} af. Speelt af via YouTube, dat gegevens over je bezoek kan opslaan" class="group absolute inset-0 w-full h-full focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400 rounded-xl overflow-hidden">
           <img src="https://i.ytimg.com/vi/${youtubeId(a)}/maxresdefault.jpg" alt="" loading="lazy" onload="if (this.naturalWidth < 200) this.src = this.src.replace('maxres', 'hq')" onerror="this.onerror = null; this.src = this.src.replace('maxres', 'hq')" class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
           <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-content-center w-16 h-16 rounded-full bg-red-700 shadow-lg group-hover:bg-red-800">
             <svg viewBox="0 0 24 24" class="w-8 h-8 translate-x-0.5" fill="#ffffff" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" /></svg>
@@ -1187,16 +1187,41 @@ const videoBox = a => !youtubeId(a) ? '' : `
         </button>
       </div>`;
 
-function playVideo() {
-  const a = artists.find(x => x.number === ARTIST), frame = document.createElement('iframe');
-  frame.src = `https://www.youtube-nocookie.com/embed/${youtubeId(a)}?autoplay=1&playsinline=1&rel=0&hl=nl`;
-  frame.title = `Video: ${a.artist} – ${a.title}`;
-  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+const spotifyId = a => /\/track\/(\w{22})/.exec(a.spotifyUrl || '')?.[1];
+// Even hoog als de compacte speler van Spotify (152 pixels), zodat er na de klik niets verspringt.
+const spotifyBox = a => !spotifyId(a) ? '' : `
+    <div id="spotify" class="relative h-[152px] rounded-xl overflow-hidden bg-surface/50 shadow-sm border border-slate-200">
+      <button type="button" onclick="openSpotify()" class="group absolute inset-0 w-full h-full p-4 flex items-center gap-4 text-left rounded-xl hover:bg-slate-100 focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-yellow-400">
+        <span class="shrink-0 ${SOURCES.spotify.color}"><svg viewBox="0 0 24 24" class="block w-16 h-16" aria-hidden="true">${SOURCES.spotify.icon}</svg></span>
+        <span class="min-w-0">
+          <span class="block text-lg font-bold">Luister via Spotify</span>
+          <span class="block text-sm text-slate-700">Open de speler. Zonder in te loggen hoor je meestal een fragment.</span>
+          <span class="block mt-1 text-xs text-slate-600">Spotify kan gegevens over je bezoek opslaan.</span>
+        </span>
+      </button>
+    </div>`;
+
+function openPlayer(box, src, title) {
+  const frame = document.createElement('iframe');
+  frame.src = src;
+  frame.title = title;
+  frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write';
   frame.allowFullscreen = true;
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.className = 'absolute inset-0 w-full h-full border-0';
-  document.getElementById('video').replaceChildren(frame);
+  document.getElementById(box).replaceChildren(frame);
   frame.focus();
+}
+const thisArtist = () => artists.find(x => x.number === ARTIST);
+function playVideo() {
+  const a = thisArtist();
+  openPlayer('video', `https://www.youtube-nocookie.com/embed/${youtubeId(a)}?autoplay=1&playsinline=1&rel=0&hl=nl`, `Video: ${a.artist} – ${a.title}`);
+}
+function openSpotify() {
+  const a = thisArtist(), box = document.getElementById('spotify');
+  // De speler heeft zelf een gekleurde achtergrond; de rand van het blok zou er 2 pixels vanaf snoepen.
+  box.classList.remove('border', 'bg-surface/50');
+  openPlayer('spotify', `https://open.spotify.com/embed/track/${spotifyId(a)}`, `Spotify: ${a.artist} – ${a.title}`);
 }
 
 async function renderArtist() {
@@ -1245,6 +1270,7 @@ async function renderArtist() {
       </div>
       ${videoBox(a)}
     </div>
+    ${spotifyBox(a)}
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="col-span-2 lg:col-span-1">${tile('Positie', `${place ?? '–'} <span class="text-sm align-middle">${moveArrow(moved(a.number), since)}</span>`, `van ${rows.length} · ${semiPlace ?? '–'} van ${semi.length} in halve finale ${a.semiFinal}`, true)}</div>
       ${tile('Totaal', row.total === null ? '–' : formatCount(row.total), row.provisional ? 'streams, voorlopig' : 'streams')}
