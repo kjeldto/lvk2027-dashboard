@@ -1399,11 +1399,25 @@ addEventListener('keydown', event => {
   typed = '';
   if (!found) return;
   event.preventDefault();
+  toggleReleaseShow();
+});
+
+function toggleReleaseShow() {
   const show = document.getElementById('releaseShow');
-  if (!show.classList.toggle('hidden')) {
-    replayReleases();
-    show.scrollIntoView({ block: 'nearest' });
-  }
+  if (show.classList.toggle('hidden')) return;
+  replayReleases();
+  show.scrollIntoView({ block: 'start' });
+}
+
+// Op een telefoon is er geen toetsenbord: tik dan 11 keer achter elkaar op de dag van de finale.
+let finalTaps = 0, lastTap = 0;
+document.getElementById('releaseMonths').addEventListener('click', event => {
+  if (!event.target.closest('.release-final')) { finalTaps = 0; return; }
+  finalTaps = event.timeStamp - lastTap < 3000 ? finalTaps + 1 : 1;
+  lastTap = event.timeStamp;
+  if (finalTaps < 11) return;
+  finalTaps = 0;
+  toggleReleaseShow();
 });
 
 function replayReleases() {
@@ -1432,7 +1446,7 @@ function renderReleaseMonths() {
       const now = d === today();
       const ring = now ? 'is-today' : d.endsWith('-11-11') ? 'ring-2 ring-yellow-400' : '';
       const current = now ? 'aria-current="date"' : '';
-      if (event) return `<div ${place} ${current} title="${event.name}" class="${ring} aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs lg:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
+      if (event) return `<div ${place} ${current} title="${event.name}" class="${ring} aspect-square rounded-lg p-1 flex flex-col justify-between text-white ${event.name === 'Finale' ? 'release-final select-none touch-manipulation' : 'bg-red-700'}"><span class="text-xs font-bold">${i + 1}</span><span class="text-center text-xs lg:text-sm font-extrabold leading-none pb-1">${event.name === 'Finale' ? 'Finale' : event.name.replace('Halve finale ', 'HF')}</span></div>`;
       if (d === FINALISTS_DAY) return `<button type="button" ${place} ${current} onclick="showDay('${d}')" aria-label="${i + 1}, Top 20: bekendmaking van de 20 finalisten" title="Bekendmaking van de 20 finalisten" class="${ring} medal-gold relative aspect-square rounded-lg p-0 text-left hover:scale-110 focus-visible:z-10 transition-transform"><span class="absolute left-1 top-0.5 lg:top-1 text-xs font-bold">${i + 1}</span><span class="absolute inset-x-0 bottom-0.5 lg:bottom-2 text-center text-[10px] min-[360px]:text-xs lg:text-sm font-extrabold leading-none min-[360px]:leading-none lg:leading-none">Top <br class="lg:hidden" />20</span></button>`;
       if (!list.length) return `<div ${place} ${current} class="aspect-square rounded-lg p-1 text-xs ${now ? 'bg-slate-900 text-surface font-bold flex flex-col justify-between' : 'text-slate-600 bg-slate-100/60'} ${ring}">${i + 1}${now ? '<span class="hidden sm:block text-center pb-1">Vandaag</span><span class="sr-only sm:hidden">Vandaag</span>' : ''}</div>`;
       const shown = list.slice(0, 4);
