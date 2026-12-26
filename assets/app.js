@@ -309,7 +309,7 @@ function renderStandings() {
         <td class="py-2.5 pr-1 sm:pr-2 lg:pr-3">
           <div class="font-semibold"><a href="${artistPage(a)}" class="hover:underline">${a.artist}</a> <span class="inline-block align-baseline whitespace-nowrap rounded bg-slate-100 text-slate-600 px-1.5 text-xs font-semibold" title="Halve finale ${a.semiFinal}">HF ${a.semiFinal}</span>${finalBadge(a) && `<div class="sm:hidden my-0.5">${finalBadge(a)}</div>`}</div>
           <div class="text-slate-600">${a.title}</div>
-          <div class="lg:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region}</div>
+          <div class="lg:hidden text-xs text-slate-500 mt-0.5">${a.city} · ${a.region.replace('/', '/<wbr>')}</div>
           <div class="sm:hidden text-xs mt-1 space-y-0.5">
             <div>${sourceCell('youtube', r.youtube, true)}</div>
             <div>${sourceCell('spotify', r.spotify, true)}</div>
@@ -330,7 +330,7 @@ function renderStandings() {
           ${r.perDay === null ? '' : `<div class="sm:hidden text-xs text-slate-600 whitespace-nowrap">${formatCount(r.perDay)} per dag</div>`}
         </td>
       </tr>`;
-  }).join('') || '<tr><td colspan="9" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
+  }).join('') || '<tr><td colspan="3" class="p-4 text-slate-600">Geen nummers gevonden.</td></tr>';
 }
 
 // Elke regio heeft een eigen kleur, van bijna leeg tot vol. shift schuift de regio iets
