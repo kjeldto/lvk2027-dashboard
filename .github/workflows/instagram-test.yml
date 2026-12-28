@@ -13,12 +13,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/instagram.mjs maken # werkt het maken van beelden ook op GitHub?
-      - uses: actions/upload-artifact@v4
-        with:
-          name: instagram-voorbeeld
-          path: instagram/dagelijks
       - run: node scripts/instagram.mjs testen
         if: always()
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+      - name: Zelfde vraag, sleutel op de andere manier meegestuurd
+        if: always()
+        env:
+          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+        run: curl -s -G https://graph.instagram.com/v27.0/me --data-urlencode "access_token=$(printf %s "$INSTAGRAM_TOKEN" | tr -d '[:space:]')" -d fields=username

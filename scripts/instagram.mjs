@@ -291,9 +291,18 @@ async function wait(minutesBefore) {
 }
 
 // ---- Plaatsen ----
+const token = (process.env.INSTAGRAM_TOKEN ?? "").replace(/[\s"']/g, ""); // spaties, regeleinden en aanhalingstekens van het plakken
+// Omschrijft wat er is ingevuld zonder iets van de sleutel zelf te tonen: de logs zijn openbaar.
+function tokenKind() {
+  if (/^IG/.test(token)) return token.length < 100 ? "een Instagramsleutel die te kort is, waarschijnlijk niet helemaal gekopieerd" : "een Instagramsleutel";
+  if (/^EA/.test(token)) return "een Facebooksleutel; nodig is de sleutel onder API setup with Instagram login";
+  if (/^[0-9a-f]{32}$/.test(token)) return "een app-geheim (App secret); nodig is de sleutel van Generate token";
+  if (/^\d+$/.test(token)) return "een nummer (ID); nodig is de sleutel van Generate token";
+  return "iets anders dan een Instagramsleutel; die begint met IG";
+}
 async function api(route, params, method = "GET") {
   const url = new URL(API + route);
-  const request = { method, headers: { Authorization: `Bearer ${process.env.INSTAGRAM_TOKEN}` }, signal: AbortSignal.timeout(60000) };
+  const request = { method, headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000) };
   if (method === "POST") request.body = new URLSearchParams(params);
   else url.search = new URLSearchParams(params);
   const response = await fetch(url, request);
@@ -324,7 +333,7 @@ async function ready(id) {
 }
 
 async function publish() {
-  if (!process.env.INSTAGRAM_TOKEN) throw new Error("INSTAGRAM_TOKEN ontbreekt");
+  if (!token) throw new Error("INSTAGRAM_TOKEN ontbreekt");
   if (status.geplaatst[date]) return console.log("De post van vandaag is al geplaatst.");
   const post = readJson(`${FOLDER}/${date}/post.json`);
   const { user_id: account, username } = await api("me", { fields: "user_id,username" });
@@ -359,7 +368,8 @@ async function publish() {
 
 // Controleert de koppeling zonder iets te plaatsen: een klaargezet beeld verloopt vanzelf.
 async function test() {
-  if (!process.env.INSTAGRAM_TOKEN) throw new Error("INSTAGRAM_TOKEN ontbreekt");
+  if (!token) throw new Error("INSTAGRAM_TOKEN ontbreekt");
+  console.log(`In INSTAGRAM_TOKEN staat: ${tokenKind()}.`);
   const { user_id: account, username, account_type: type } = await api("me", { fields: "user_id,username,account_type" });
   console.log(`Sleutel werkt: @${username} (${type}).`);
   const container = await api(`${account}/media`, { image_url: `${SITE}assets/share/home.jpg`, caption: "Test" }, "POST");
