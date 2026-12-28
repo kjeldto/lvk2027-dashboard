@@ -41,7 +41,7 @@
     document.documentElement.classList.add('loading');
   </script>
   <script src="assets/app.js?v=07697433" defer onerror="document.documentElement.classList.remove('loading')"></script>
-  <link rel="stylesheet" href="assets/style.css?v=70fa91e4" />
+  <link rel="stylesheet" href="assets/style.css?v=b3f80cde" />
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Achtergrond met de namen van alle artiesten; wordt gevuld door renderBackdrop. -->
@@ -55,18 +55,25 @@
         <h1 class="text-2xl font-bold tracking-tight"><a href="./">LVK Monitor</a></h1>
         <p class="text-xs min-[385px]:text-sm text-white/90">51e LVK 2027 · 60 halvefinalisten</p>
       </div>
-      <div class="ml-auto lg:ml-0 lg:order-last flex -mr-1.5 sm:-mr-2.5">
-        <button id="installButton" type="button" onclick="installApp()" aria-label="Als app installeren" title="Als app installeren" class="hidden w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+      <div class="ml-auto lg:ml-0 lg:order-last flex -mr-0.5 min-[430px]:-mr-1.5 sm:-mr-2.5">
+        <button id="installButton" type="button" onclick="installApp()" aria-label="Als app installeren" title="Als app installeren" class="hidden w-8 min-[430px]:w-10 sm:w-12 lg:w-9 xl:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 6.5v8M8.8 11.5L12 14.7l3.2-3.2M7.5 2.5h9a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 20V4a1.5 1.5 0 0 1 1.5-1.5zM11 18.3h2" />
           </svg>
         </button>
-        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+        <a href="https://www.instagram.com/lvkmonitor/" target="_blank" rel="noopener" aria-label="LVK Monitor op Instagram" title="LVK Monitor op Instagram" class="w-8 min-[430px]:w-10 sm:w-12 lg:w-9 xl:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <circle cx="12" cy="12" r="4.2" />
+            <path d="M17.2 6.8h.01" />
+          </svg>
+        </a>
+        <button type="button" onclick="share()" aria-label="Delen" title="Delen" class="w-8 min-[430px]:w-10 sm:w-12 lg:w-9 xl:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 15V3.5M7.5 7.5L12 3l4.5 4.5M6 11.5H5v9h14v-9h-1" />
           </svg>
         </button>
-        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-10 sm:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
+        <button id="themeToggle" type="button" onclick="toggleTheme()" class="w-8 min-[430px]:w-10 sm:w-12 lg:w-9 xl:w-12 h-12 p-0 shrink-0 rounded-full flex items-center justify-center">
           <svg viewBox="0 0 24 24" class="block w-7 h-7 transition-transform duration-300 dark:rotate-180" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="#737373" />
             <path d="M12 3a9 9 0 0 0 0 18z" fill="#ffffff" />
@@ -286,7 +293,7 @@
   </main>
 
   <footer class="max-w-7xl mx-auto px-4 pb-8 text-xs text-slate-600">
-    <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram. <a href="./#privacy" class="underline hover:no-underline">Privacy</a></p>
+    <p>LVK Monitor 2026. Dit is geen officiële LVK website. De LVK Monitor heeft geen relatie met de Stichting LVK. Tellerstanden worden éénmaal per dag geactualiseerd. De albumhoezen komen van Spotify en YouTube. Deze website wordt gehost door GitHub. Voor contact zie onze Instagram: <a href="https://www.instagram.com/lvkmonitor/" target="_blank" rel="noopener" class="underline hover:no-underline">@lvkmonitor</a>. <a href="./#privacy" class="underline hover:no-underline">Privacy</a></p>
   </footer>
 
   <dialog id="installDialog" aria-labelledby="installTitle" onclick="if (event.target === this) this.close()" class="w-80 rounded-xl bg-surface text-slate-900 p-0 shadow-xl backdrop:bg-black/50">
