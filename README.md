@@ -55,7 +55,8 @@ Van een uur voor tot zes uur na de start van elke halve finale en de finale vera
 
 **Beheren** doe je in `data/instagram.json`. Wijzigingen tot een kwartier voor de ingestelde tijd tellen dezelfde dag mee.
 - `"pauze": true` stopt het plaatsen tijdelijk.
-- `"tijd": "17:00"` is de tijd van plaatsen (Nederlandse tijd). Kies tussen 16:30 en 20:00.
+- `"tijd": "13:00"` is de tijd van plaatsen (Nederlandse tijd). Kies tussen 12:30 en 15:30; eerder zijn de cijfers van de dag nog niet binnen.
+- `"hashtags": ["LVK2027", "vastelaovend"]` zet hashtags onder elke post. Leeg (`[]`) betekent geen hashtags.
 - `"overslaan": ["2026-12-31"]` slaat dagen over.
 - `"uitgelicht": {"2026-12-29": "pruuf-mar"}` kiest zelf de deelnemer; gebruik de `slug` uit `data/artists.json`.
 - `"eigenBericht": {"2027-01-01": {"titel": "Gelukkig nieuwjaar!", "tekst": "Nog een week."}}` vervangt het eerste beeld door een eigen bericht.

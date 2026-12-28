@@ -41,7 +41,7 @@ const count = (n) => n.toLocaleString("nl-NL");
 const percent = (n) => `+${n.toLocaleString("nl-NL", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
 const config = readJson("data/instagram.json");
-if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(config.tijd ?? "")) throw new Error('"tijd" in data/instagram.json moet er zo uitzien: "17:00"');
+if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(config.tijd ?? "")) throw new Error('"tijd" in data/instagram.json moet er zo uitzien: "13:00"');
 const status = readJson(STATUS, { geplaatst: {} });
 
 // ---- Cijfers ----
@@ -271,7 +271,7 @@ async function make() {
   fs.rmSync(folder, { recursive: true, force: true });
   fs.mkdirSync(folder, { recursive: true });
   post.forEach((s, i) => render(s.html, `${folder}/${i + 1}.jpg`));
-  const caption = [...post.map((s) => s.text), "De volledige stand vind je via de link in de bio.", `${marker}\nOnafhankelijk, geen officieel LVK-account. Streams zeggen niets over de uitslag.`, "#LVK2027 #LVK #vastelaovend #limburg"].join("\n\n");
+  const caption = [...post.map((s) => s.text), "De volledige stand vind je via de link in de bio.", `${marker}\nOnafhankelijk, geen officieel LVK-account. Streams zeggen niets over de uitslag.`, (config.hashtags ?? []).map((tag) => `#${String(tag).replace(/^#/, "")}`).join(" ")].filter(Boolean).join("\n\n");
   if (caption.length > 2200) throw new Error("De tekst is te lang voor Instagram");
   writeJson(`${folder}/post.json`, { datum: date, beelden: post.length, uitgelicht: post[0].uitgelicht, finalisten: post[0].finalisten, tekst: caption });
   // Oude beelden opruimen: Instagram heeft een eigen kopie.

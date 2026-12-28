@@ -2,8 +2,8 @@ name: Dagelijkse Instagrampost
 
 on:
   schedule: # ruim voor de ingestelde tijd: GitHub start taken vaak te laat. De taak wacht zelf tot het zover is.
-    - cron: "23 14 * * *" # 15:23 in Nederland (winter)
-    - cron: "41 15 * * *" # 16:41, reserve als de eerste is uitgevallen of mislukt
+    - cron: "41 9 * * *" # 10:41 in Nederland (winter)
+    - cron: "7 11 * * *" # 12:07, reserve als de eerste is uitgevallen of mislukt
   workflow_dispatch: # knop "Run workflow"
     inputs:
       plaatsen:
