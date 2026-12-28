@@ -2,6 +2,7 @@
 // Gebruik: node scripts/instagram.mjs maken [--datum 2027-01-08]   beelden en post.json in instagram/dagelijks/<datum>
 //          node scripts/instagram.mjs wachten [minuten]            wacht tot de ingestelde tijd (min. minuten ervoor)
 //          node scripts/instagram.mjs plaatsen                     plaatst de post van vandaag (INSTAGRAM_TOKEN nodig)
+//          node scripts/instagram.mjs testen                       controleert de koppeling, plaatst niets
 // Instellingen: data/instagram.json. Wat er geplaatst is: data/instagram-status.json.
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
@@ -356,6 +357,16 @@ async function publish() {
   writeJson(STATUS, status);
 }
 
+// Controleert de koppeling zonder iets te plaatsen: een klaargezet beeld verloopt vanzelf.
+async function test() {
+  if (!process.env.INSTAGRAM_TOKEN) throw new Error("INSTAGRAM_TOKEN ontbreekt");
+  const { user_id: account, username, account_type: type } = await api("me", { fields: "user_id,username,account_type" });
+  console.log(`Sleutel werkt: @${username} (${type}).`);
+  const container = await api(`${account}/media`, { image_url: `${SITE}assets/share/home.jpg`, caption: "Test" }, "POST");
+  await ready(container.id);
+  console.log("::notice::De koppeling werkt: Instagram heeft een beeld opgehaald en klaargezet. Er is niets geplaatst.");
+}
+
 // Uitkomst voor de workflow: moet er vandaag geplaatst worden?
 function check() {
   const reason = date > LAST_DAY ? "het LVK is voorbij" : config.pauze ? "de pauze staat aan" : config.overslaan?.includes(date) ? "deze dag wordt overgeslagen" : status.geplaatst[date] ? "er is vandaag al geplaatst" : null;
@@ -363,6 +374,6 @@ function check() {
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `door=${!reason}\n`);
 }
 
-const commands = { maken: make, wachten: () => wait(Number(args[0] ?? 0)), plaatsen: publish, controleren: check };
+const commands = { maken: make, wachten: () => wait(Number(args[0] ?? 0)), plaatsen: publish, testen: test, controleren: check };
 if (!commands[command]) throw new Error(`Kies uit: ${Object.keys(commands).join(", ")}`);
 await commands[command]();
