@@ -17,8 +17,3 @@ jobs:
         if: always()
         env:
           INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
-      - name: Zelfde vraag, sleutel op de andere manier meegestuurd
-        if: always()
-        env:
-          INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
-        run: curl -s -G https://graph.instagram.com/v27.0/me --data-urlencode "access_token=$(printf %s "$INSTAGRAM_TOKEN" | tr -d '[:space:]')" -d fields=username

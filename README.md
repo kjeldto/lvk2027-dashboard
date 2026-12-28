@@ -51,7 +51,7 @@ Van een uur voor tot zes uur na de start van elke halve finale en de finale vera
 
 `.github/workflows/instagram.yml` plaatst iedere dag een post met drie beelden: het nieuws van de dag, de grootste stijgers in procenten en het aftellen. Dit stopt vanzelf na 30 januari 2027 en kost niets.
 
-**Aanzetten:** zet de toegangssleutel van Instagram als secret `INSTAGRAM_TOKEN` onder **Settings -> Secrets and variables -> Actions**. Zonder sleutel wordt er niets geplaatst. De sleutel is 60 dagen geldig.
+**Aanzetten:** zet de toegangssleutel van Instagram als secret `INSTAGRAM_TOKEN` onder **Settings -> Secrets and variables -> Actions**. Zonder sleutel wordt er niets geplaatst. Maak de sleutel op developers.facebook.com onder **API setup with Unified login** met **Generate token**, met het recht `instagram_content_publish`. Kies een geldigheid tot na 30 januari 2027.
 
 **Beheren** doe je in `data/instagram.json`. Wijzigingen tot een kwartier voor de ingestelde tijd tellen dezelfde dag mee.
 - `"pauze": true` stopt het plaatsen tijdelijk.

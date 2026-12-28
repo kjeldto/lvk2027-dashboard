@@ -11,7 +11,6 @@ import os from "node:os";
 import path from "node:path";
 
 const SITE = "https://www.lvkmonitor.nl/";
-const API = "https://graph.instagram.com/v27.0/";
 const FOLDER = "instagram/dagelijks";
 const STATUS = "data/instagram-status.json";
 const LAST_DAY = "2027-01-30"; // gelijk aan LAST_DAY in .github/workflows/fetch-stats.yml
@@ -292,14 +291,27 @@ async function wait(minutesBefore) {
 
 // ---- Plaatsen ----
 const token = (process.env.INSTAGRAM_TOKEN ?? "").replace(/[\s"']/g, ""); // spaties, regeleinden en aanhalingstekens van het plakken
+// Twee soorten sleutels: "Unified login" (begint met EA) en het oudere "Instagram login" (begint met IG).
+const unified = /^EA/.test(token);
+const API = `https://graph.${unified ? "facebook" : "instagram"}.com/v27.0/`;
 // Omschrijft wat er is ingevuld zonder iets van de sleutel zelf te tonen: de logs zijn openbaar.
 function tokenKind() {
-  if (/^IG/.test(token)) return token.length < 100 ? "een Instagramsleutel die te kort is, waarschijnlijk niet helemaal gekopieerd" : "een Instagramsleutel";
-  if (/^EA/.test(token)) return "een Facebooksleutel; nodig is de sleutel onder API setup with Instagram login";
+  if (unified || /^IG/.test(token)) return `een sleutel van ${unified ? "Unified login" : "Instagram login"}${token.length < 100 ? ", maar hij is erg kort; waarschijnlijk niet helemaal gekopieerd" : ""}`;
   if (/^[0-9a-f]{32}$/.test(token)) return "een app-geheim (App secret); nodig is de sleutel van Generate token";
   if (/^\d+$/.test(token)) return "een nummer (ID); nodig is de sleutel van Generate token";
-  return "iets anders dan een Instagramsleutel; die begint met IG";
+  return "iets anders dan een toegangssleutel; die begint met EA of IG";
 }
+async function findAccount() {
+  if (!unified) {
+    const { user_id: id, username } = await api("me", { fields: "user_id,username" });
+    return { id, username };
+  }
+  const { data = [] } = await api("me/assigned_instagram_accounts", {});
+  if (data.length !== 1) throw new Error(`Deze sleutel hoort bij ${data.length} Instagramaccounts; dat moet er precies 1 zijn. Kies bij Generate token alleen het account van LVK Monitor.`);
+  const { username } = await api(data[0].id, { fields: "username" });
+  return { id: data[0].id, username };
+}
+
 async function api(route, params, method = "GET") {
   const url = new URL(API + route);
   const request = { method, headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(60000) };
@@ -336,7 +348,7 @@ async function publish() {
   if (!token) throw new Error("INSTAGRAM_TOKEN ontbreekt");
   if (status.geplaatst[date]) return console.log("De post van vandaag is al geplaatst.");
   const post = readJson(`${FOLDER}/${date}/post.json`);
-  const { user_id: account, username } = await api("me", { fields: "user_id,username" });
+  const { id: account, username } = await findAccount();
   const done = async () => (await api(`${account}/media`, { fields: "id,caption", limit: 10 })).data?.find((m) => m.caption?.includes(marker))?.id;
   let id = await done();
   if (id) console.log("::notice::De post van vandaag stond al op Instagram.");
@@ -370,8 +382,8 @@ async function publish() {
 async function test() {
   if (!token) throw new Error("INSTAGRAM_TOKEN ontbreekt");
   console.log(`In INSTAGRAM_TOKEN staat: ${tokenKind()}.`);
-  const { user_id: account, username, account_type: type } = await api("me", { fields: "user_id,username,account_type" });
-  console.log(`Sleutel werkt: @${username} (${type}).`);
+  const { id: account, username } = await findAccount();
+  console.log(`Sleutel werkt: @${username}.`);
   const container = await api(`${account}/media`, { image_url: `${SITE}assets/share/home.jpg`, caption: "Test" }, "POST");
   await ready(container.id);
   console.log("::notice::De koppeling werkt: Instagram heeft een beeld opgehaald en klaargezet. Er is niets geplaatst.");
