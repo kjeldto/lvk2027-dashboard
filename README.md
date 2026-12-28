@@ -46,3 +46,24 @@ De website kan als app op het beginscherm worden gezet. `manifest.webmanifest` b
 ## Feestmodus
 
 Van een uur voor tot zes uur na de start van elke halve finale en de finale verandert de kop in een podium. Na de finale: zet bij de winnaar in `data/artists.json` de regel `"winner": true,` onder `"finalist"`. Dan verschijnt de winnaar in de kop, met confetti in de kleuren van het hoesje. Vooraf bekijken kan met `?voorbeeld=hf1`, `hf2`, `hf3`, `finale` of `winnaar` achter het adres.
+
+## Instagram
+
+`.github/workflows/instagram.yml` plaatst iedere dag een post met drie beelden: het nieuws van de dag, de grootste stijgers in procenten en het aftellen. Dit stopt vanzelf na 30 januari 2027 en kost niets.
+
+**Aanzetten:** zet de toegangssleutel van Instagram als secret `INSTAGRAM_TOKEN` onder **Settings -> Secrets and variables -> Actions**. Zonder sleutel wordt er niets geplaatst. De sleutel is 60 dagen geldig.
+
+**Beheren** doe je in `data/instagram.json`. Wijzigingen tot een kwartier voor de ingestelde tijd tellen dezelfde dag mee.
+- `"pauze": true` stopt het plaatsen tijdelijk.
+- `"tijd": "17:00"` is de tijd van plaatsen (Nederlandse tijd). Kies tussen 16:30 en 20:00.
+- `"overslaan": ["2026-12-31"]` slaat dagen over.
+- `"uitgelicht": {"2026-12-29": "pruuf-mar"}` kiest zelf de deelnemer; gebruik de `slug` uit `data/artists.json`.
+- `"eigenBericht": {"2027-01-01": {"titel": "Gelukkig nieuwjaar!", "tekst": "Nog een week."}}` vervangt het eerste beeld door een eigen bericht.
+
+**Weekschema:** maandag stijgers van de week, dinsdag, woensdag en vrije vrijdagen een uitgelichte deelnemer, donderdag voorbeschouwing, zaterdag top 10, zondag top 3 per halve finale. Op de avond van een halve finale of de finale staan alle deelnemers erop. De finalisten en de winnaar verschijnen zodra ze in `data/artists.json` staan.
+
+**Voorbeeld bekijken of zelf plaatsen:** tabblad **Actions** -> **Dagelijkse Instagrampost** -> **Run workflow**. Zonder vinkje worden alleen voorbeelden gemaakt; die staan als download onderaan de run. Met het vinkje wordt de post van vandaag direct geplaatst en vervalt de automatische post van die dag.
+
+De stijging telt alleen bij nummers met minstens 1.000 streams. In `data/instagram-status.json` staat wat er geplaatst is, zodat niets dubbel verschijnt.
+
+De vaste afbeeldingen (profielfoto, hoogtepunten, welkomstpost, alle deelnemers) staan in de map `instagram`.

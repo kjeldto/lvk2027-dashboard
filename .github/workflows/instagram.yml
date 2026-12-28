@@ -1,0 +1,103 @@
+name: Dagelijkse Instagrampost
+
+on:
+  schedule: # ruim voor de ingestelde tijd: GitHub start taken vaak te laat. De taak wacht zelf tot het zover is.
+    - cron: "23 14 * * *" # 15:23 in Nederland (winter)
+    - cron: "41 15 * * *" # 16:41, reserve als de eerste is uitgevallen of mislukt
+  workflow_dispatch: # knop "Run workflow"
+    inputs:
+      plaatsen:
+        description: "Direct op Instagram plaatsen (zonder vinkje: alleen een voorbeeld maken)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: # nooit twee tegelijk plaatsen; voorbeelden mogen altijd
+  group: instagram-${{ (github.event_name == 'schedule' || inputs.plaatsen) && 'plaatsen' || github.run_id }}
+
+jobs:
+  voorbeeld:
+    if: github.event_name == 'workflow_dispatch' && !inputs.plaatsen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/instagram.mjs maken
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instagram-voorbeeld
+          path: instagram/dagelijks
+
+  plaatsen:
+    if: github.event_name == 'schedule' || inputs.plaatsen
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      INSTAGRAM_TOKEN: ${{ secrets.INSTAGRAM_TOKEN }}
+    steps:
+      - name: Controleren of Instagram is gekoppeld
+        id: token
+        run: |
+          if [[ -n "$INSTAGRAM_TOKEN" ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Instagram is nog niet gekoppeld (secret INSTAGRAM_TOKEN ontbreekt)."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          ref: ${{ github.ref_name }} # de nieuwste versie, ook als deze run in de wachtrij stond
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+      - name: Moet er vandaag geplaatst worden?
+        id: eerst
+        if: steps.token.outputs.ok == 'true'
+        run: node scripts/instagram.mjs controleren
+      - name: Wachten tot een kwartier voor de ingestelde tijd
+        if: steps.eerst.outputs.door == 'true' && github.event_name == 'schedule'
+        run: |
+          node scripts/instagram.mjs wachten 15
+          git pull --ff-only
+      - name: Nog steeds plaatsen?
+        id: nu
+        if: steps.eerst.outputs.door == 'true'
+        run: node scripts/instagram.mjs controleren
+      - name: Beelden maken en online zetten
+        if: steps.nu.outputs.door == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/instagram.mjs maken
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A instagram/dagelijks
+          if ! git diff --cached --quiet; then
+            git commit -m "Instagrambeelden van vandaag"
+            git pull --rebase
+            git push
+          fi
+          # Een push vanuit een workflow start de website-update niet altijd vanzelf.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::Website-update kon niet worden gestart."
+      - name: Wachten tot de ingestelde tijd
+        if: steps.nu.outputs.door == 'true' && github.event_name == 'schedule'
+        run: node scripts/instagram.mjs wachten
+      - name: Plaatsen
+        if: steps.nu.outputs.door == 'true'
+        run: node scripts/instagram.mjs plaatsen
+      - name: Onthouden wat er geplaatst is
+        if: steps.nu.outputs.door == 'true'
+        run: |
+          git add data/instagram-status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Instagrampost geplaatst"
+            git pull --rebase
+            git push
+          fi
