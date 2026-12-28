@@ -14,7 +14,7 @@ const bars = '<g fill="#fff"><rect x="13" y="36" width="10" height="15" rx="3"/>
 
 const line = (d) => `<svg viewBox="0 0 24 24" width="520" height="520" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const highlights = {
-  steigers: line('<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>'),
+  stijgers: line('<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>'),
   "top-10": line('<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H3.5c0 3 1.2 5 3.8 5M17 6h3.5c0 3-1.2 5-3.8 5M12 15v4M8 20h8"/>'),
   aftellen: line('<circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 2M9.5 2h5M12 2v3"/>'),
   deelnemers: line('<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'),
@@ -31,8 +31,8 @@ jobs.push(["welkomstpost", 1080, 1350, `<style>${base}
   h1{font-weight:800;font-size:104px;line-height:1.05;letter-spacing:-.02em}p{margin-top:36px}
   li{list-style:none;padding:26px 0;border-top:2px solid #ffffff40;font-weight:800}ul{padding:0}</style>
   <div class="brand">${icon}LVK Monitor</div>
-  <div><h1>Wie steigt er naar de top?</h1><p>Iedere dag de streamcijfers van alle 60 halvefinalisten van het LVK 2027.</p></div>
-  <ul><li>De grootste steigers</li><li>De actuele top 10</li><li>Aftellen naar de halve finales</li></ul>
+  <div><h1>Wie stijgt er naar de top?</h1><p>Iedere dag de streamcijfers van alle 60 halvefinalisten van het LVK 2027.</p></div>
+  <ul><li>De grootste stijgers</li><li>De actuele top 10</li><li>Aftellen naar de halve finales</li></ul>
   <div><b style="font-weight:800">lvkmonitor.nl</b><div style="font-size:32px;opacity:.9">Onafhankelijk, geen officieel LVK-account</div></div>`]);
 
 const night = "linear-gradient(180deg,#0b1030 0%,#2a1458 42%,#7a1d4f 76%,#c2541b 100%)"; // als de releasekalender
@@ -80,7 +80,7 @@ jobs.push(["alle-deelnemers", 1080, 1350, `<style>${base}
   p{margin-top:32px;width:450px;font-size:36px}p b{font-weight:800}</style>
   ${rays("85%", "10%", .05, "236 72 60/.6")}${confetti(46, 1080, 1350, (x, y) => ((y < 230 && x > 500) || (x > 640 && y < 420)) && !(x > 800 && y > 270), 32)}
   <div class="chart">${columns}</div>
-  <div class="text"><div class="brand">${icon}LVK Monitor</div><h1>Wie<br>steigt<br>naar de<br><em>top?</em></h1>
+  <div class="text"><div class="brand">${icon}LVK Monitor</div><h1>Wie<br>stijgt<br>naar de<br><em>top?</em></h1>
   <p>60 nummers, iedere dag de nieuwste streamstand.</p></div>`]);
 
 fs.mkdirSync("instagram", { recursive: true });
